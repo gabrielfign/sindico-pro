@@ -1,8 +1,14 @@
 import Stripe from "stripe";
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-  apiVersion: "2025-04-30.basil",
+  apiVersion: "2025-04-30.basil" as Stripe.LatestApiVersion,
 });
+
+export const STRIPE_PRODUCTS = {
+  starter: "prod_VZIciiTkLuyYXj",
+  professional: "prod_VZIcbihfATWN4B",
+  enterprise: "prod_VZIcR83UeWaa6q",
+} as const;
 
 export const PLANS = {
   trial: {

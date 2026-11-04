@@ -1,14 +1,24 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const apiKey = process.env.RESEND_API_KEY;
+const resend = apiKey ? new Resend(apiKey) : null;
 const fromEmail = process.env.RESEND_FROM_EMAIL || "noreply@sindicopro.com.br";
+
+function isEnabled(): boolean {
+  if (!resend) {
+    console.warn("[email] Resend não configurado (sem RESEND_API_KEY). E-mail ignorado.");
+    return false;
+  }
+  return true;
+}
 
 export async function sendMagicLinkEmail(
   to: string,
   name: string,
   magicLink: string
 ) {
-  await resend.emails.send({
+  if (!isEnabled()) return;
+  await resend!.emails.send({
     from: `Sindico Pro <${fromEmail}>`,
     to,
     subject: "Seu link de acesso — Sindico Pro",
@@ -33,7 +43,8 @@ export async function sendMagicLinkEmail(
 }
 
 export async function sendWelcomeEmail(to: string, name: string, orgName: string) {
-  await resend.emails.send({
+  if (!isEnabled()) return;
+  await resend!.emails.send({
     from: `Sindico Pro <${fromEmail}>`,
     to,
     subject: `Bem-vindo ao Sindico Pro — ${orgName}`,
@@ -64,7 +75,8 @@ export async function sendInviteEmail(
   orgName: string,
   inviteLink: string
 ) {
-  await resend.emails.send({
+  if (!isEnabled()) return;
+  await resend!.emails.send({
     from: `Sindico Pro <${fromEmail}>`,
     to,
     subject: `${inviterName} te convidou para o Sindico Pro`,
