@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Multi-tenant: Organizações ────────────────────────────────
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  plan        String   @default("trial") // trial | starter | professional | enterprise
+  trialEndsAt DateTime?
+  stripeCustomerId     String?  @unique
+  stripeSubscriptionId String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     OrgMember[]
+  properties  Property[]
+  invites     OrgInvite[]
+}
+
+model OrgMember {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  role           String       @default("MEMBER") // OWNER | ADMIN | MEMBER
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model OrgInvite {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  email          String
+  role           String       @default("MEMBER")
+  token          String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([token])
+}
+
+// ─── Usuários ──────────────────────────────────────────────────
+
+model User {
+  id            String      @id @default(cuid())
+  name          String
+  email         String      @unique
+  passwordHash  String?
+  avatarUrl     String?
+  jobTitle      String?
+  phone         String?
+  emailVerified DateTime?
+  magicToken    String?     @unique
+  magicTokenExp DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  memberships   OrgMember[]
+  logs          ActivityLog[]
+  updatedLogs   ActivityLog[]       @relation("ActivityLogUpdatedBy")
+  completedItems AgendaItem[]       @relation("AgendaItemCompletedBy")
+  favorites     UserPropertyFavorite[]
+  documents     PropertyDocument[]
+  atas          PropertyAta[]
+  reportShares  ReportShareLink[]
+  supervisionRequests SupervisionRequest[]
+  sessions      Session[]
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token        String   @unique
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+// ─── Empreendimentos ───────────────────────────────────────────
+
+model Property {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  name           String
+  address        String
+  state          String       @default("RJ")
+  type           String       @default("Comercial")
+  area           String       @default("")
+  units          String       @default("")
+  since          String       @default("")
+  description    String       @default("")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  logs              ActivityLog[]
+  managementReports ManagementReport[]
+  favoritedBy       UserPropertyFavorite[]
+  documents         PropertyDocument[]
+  atas              PropertyAta[]
+  contacts          PropertyContact[]
+  reportShares      ReportShareLink[]
+  supervisionRequests SupervisionRequest[]
+  supervisionReports  SupervisionReport[]
+  supervisionConfig   SupervisionConfig?
+
+  @@index([organizationId])
+}
+
+model UserPropertyFavorite {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+}
+
+// ─── Documentos e Contratos ────────────────────────────────────
+
+model PropertyDocument {
+  id           String    @id @default(cuid())
+  property     Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId   String
+  kind         String    @default("document") // document | contract
+  title        String
+  notes        String    @default("")
+  fileUrl      String
+  fileName     String
+  fileType     String
+  validUntil   DateTime?
+  uploadedBy   User      @relation(fields: [uploadedById], references: [id])
+  uploadedById String
+  createdAt    DateTime  @default(now())
+
+  @@index([propertyId])
+  @@index([propertyId, kind])
+  @@index([validUntil])
+}
+
+// ─── Contatos ──────────────────────────────────────────────────
+
+model PropertyContact {
+  id         String   @id @default(cuid())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  name       String
+  email      String
+  role       String   @default("PREPOSTO")
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@index([propertyId, isDefault])
+}
+
+// ─── Atas ──────────────────────────────────────────────────────
+
+model PropertyAta {
+  id           String   @id @default(cuid())
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId   String
+  title        String
+  meetingType  String   @default("Assembleia")
+  meetingDate  DateTime
+  notes        String   @default("")
+  fileUrl      String
+  fileName     String
+  fileType     String   @default("document")
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([propertyId])
+  @@index([propertyId, meetingDate])
+}
+
+// ─── Relatórios e Atividades ───────────────────────────────────
+
+model ManagementReport {
+  id             String   @id @default(cuid())
+  property       Property @relation(fields: [propertyId], references: [id])
+  propertyId     String
+  referenceMonth Int
+  referenceYear  Int
+  data           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([propertyId, referenceMonth, referenceYear])
+}
+
+model ActivityLog {
+  id             String       @id @default(cuid())
+  property       Property     @relation(fields: [propertyId], references: [id])
+  propertyId     String
+  user           User         @relation(fields: [userId], references: [id])
+  userId         String
+  date           DateTime
+  title          String       @default("")
+  summary        String
+  status         String
+  score          Int
+  needsAttention Boolean
+  isCritical     Boolean
+  agendaType     String       @default("")
+  meetingType    String       @default("")
+  steps          Step[]
+  agendaItems    AgendaItem[]
+  media          Media[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  updatedBy      User?        @relation("ActivityLogUpdatedBy", fields: [updatedById], references: [id])
+  updatedById    String?
+
+  @@index([propertyId])
+}
+
+model Step {
+  id          String      @id @default(cuid())
+  activity    ActivityLog @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activityId  String
+  title       String
+  description String
+}
+
+model AgendaItem {
+  id               String      @id @default(cuid())
+  activity         ActivityLog @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activityId       String
+  groupName        String
+  category         String
+  description      String
+  dueDate          DateTime?
+  completedAt      DateTime?
+  completionNote   String?
+  completionMedia  String?
+  completedBy      User?       @relation("AgendaItemCompletedBy", fields: [completedById], references: [id])
+  completedById    String?
+  createdAt        DateTime    @default(now())
+}
+
+model Media {
+  id         String      @id @default(cuid())
+  activity   ActivityLog @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activityId String
+  url        String
+  type       String
+  name       String
+  createdAt  DateTime    @default(now())
+}
+
+// ─── Links Públicos ────────────────────────────────────────────
+
+model ReportShareLink {
+  id              String    @id @default(cuid())
+  token           String    @unique
+  property        Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId      String
+  reportType      String
+  filterJson      String    @default("{}")
+  snapshotJson    String
+  createdBy       User      @relation(fields: [createdByUserId], references: [id])
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  accessCount     Int       @default(0)
+  revokedAt       DateTime?
+
+  @@index([token])
+  @@index([expiresAt])
+  @@index([propertyId])
+}
+
+// ─── Supervisão Diária ─────────────────────────────────────────
+
+model SupervisionRequest {
+  id              String             @id @default(cuid())
+  token           String             @unique
+  property        Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId      String
+  createdBy       User               @relation(fields: [createdByUserId], references: [id])
+  createdByUserId String
+  recipientEmail  String
+  recipientName   String             @default("")
+  reportDate      DateTime
+  expiresAt       DateTime
+  submittedAt     DateTime?
+  draftJson       String             @default("")
+  overdueNotifiedAt DateTime?
+  report          SupervisionReport?
+  createdAt       DateTime           @default(now())
+
+  @@index([token])
+  @@index([propertyId])
+  @@index([expiresAt])
+}
+
+model SupervisionReport {
+  id               String              @id @default(cuid())
+  request          SupervisionRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  requestId        String              @unique
+  property         Property            @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId       String
+  reportDate       DateTime
+  shift            String
+  responsibleName  String
+  responsibleRole  String              @default("")
+  responsibleTime  String              @default("")
+  payload          String
+  templateJson     String              @default("")
+  createdAt        DateTime            @default(now())
+
+  @@index([propertyId, reportDate])
+}
+
+model SupervisionConfig {
+  id           String   @id @default(cuid())
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId   String   @unique
+  deadlineHour Int      @default(20)
+  blocksJson   String
+  updatedAt    DateTime @updatedAt
+}
