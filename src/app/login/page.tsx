@@ -105,11 +105,11 @@ function LoginInner() {
     <div className="min-h-screen flex items-center justify-center bg-bg px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-apg-500 flex items-center justify-center shadow-apg">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-500 flex items-center justify-center shadow-brand">
             <span className="text-white font-bold text-2xl">SP</span>
           </div>
           <h1 className="text-3xl font-bold text-navy tracking-tight">
-            Sindico <span className="text-apg-500">Pro</span>
+            Sindico <span className="text-brand-500">Pro</span>
           </h1>
           <p className="text-text-soft mt-2">Gestão inteligente do empreendimento</p>
         </div>
@@ -120,9 +120,9 @@ function LoginInner() {
           <div className="flex gap-2 mb-6">
             <button
               onClick={() => { setMode("password"); setError(""); setSuccess(""); }}
-              className={`flex-1 py-2 text-sm rounded-xl font-medium transition-all duration-300 ease-apg ${
+              className={`flex-1 py-2 text-sm rounded-xl font-medium transition-all duration-300 ease-brand ${
                 mode === "password"
-                  ? "bg-apg-50 text-apg-700 border border-apg-200"
+                  ? "bg-brand-50 text-brand-700 border border-brand-200"
                   : "text-text-soft hover:text-text border border-bg-soft"
               }`}
             >
@@ -130,9 +130,9 @@ function LoginInner() {
             </button>
             <button
               onClick={() => { setMode("magic"); setError(""); setSuccess(""); }}
-              className={`flex-1 py-2 text-sm rounded-xl font-medium transition-all duration-300 ease-apg ${
+              className={`flex-1 py-2 text-sm rounded-xl font-medium transition-all duration-300 ease-brand ${
                 mode === "magic"
-                  ? "bg-apg-50 text-apg-700 border border-apg-200"
+                  ? "bg-brand-50 text-brand-700 border border-brand-200"
                   : "text-text-soft hover:text-text border border-bg-soft"
               }`}
             >
@@ -147,7 +147,7 @@ function LoginInner() {
           )}
 
           {success && (
-            <div className="mb-4 p-3 bg-apg-50 border border-apg-200 rounded-xl text-sm text-apg-700">
+            <div className="mb-4 p-3 bg-brand-50 border border-brand-200 rounded-xl text-sm text-brand-700">
               {success}
             </div>
           )}
@@ -155,7 +155,7 @@ function LoginInner() {
           {mode === "password" ? (
             <form onSubmit={handlePasswordLogin} className="space-y-4">
               <div>
-                <label htmlFor="email" className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600">
+                <label htmlFor="email" className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
                   E-mail
                 </label>
                 <input
@@ -165,11 +165,11 @@ function LoginInner() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-apg-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 />
               </div>
               <div>
-                <label htmlFor="password" className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600">
+                <label htmlFor="password" className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
                   Senha
                 </label>
                 <input
@@ -179,13 +179,13 @@ function LoginInner() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••"
-                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-apg-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 bg-apg-500 hover:bg-apg-600 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-apg hover:-translate-y-0.5 transition-all duration-300 ease-apg disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand disabled:opacity-60"
               >
                 {submitting ? "Entrando…" : "Entrar"}
               </button>
@@ -196,7 +196,7 @@ function LoginInner() {
                 Enviaremos um link de acesso para o seu e-mail. Sem senha necessária.
               </p>
               <div>
-                <label htmlFor="magic-email" className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600">
+                <label htmlFor="magic-email" className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
                   E-mail
                 </label>
                 <input
@@ -206,13 +206,13 @@ function LoginInner() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
-                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-apg-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="mt-1.5 w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 bg-apg-500 hover:bg-apg-600 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-apg hover:-translate-y-0.5 transition-all duration-300 ease-apg disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand disabled:opacity-60"
               >
                 {submitting ? "Enviando…" : "Enviar link de acesso"}
               </button>
@@ -222,7 +222,7 @@ function LoginInner() {
           <div className="mt-6 pt-6 border-t border-bg-soft">
             <p className="text-sm text-text-soft text-center">
               Não tem conta?{" "}
-              <Link href="/register" className="text-apg-600 font-medium hover:text-apg-700 transition-all duration-300 ease-apg">
+              <Link href="/register" className="text-brand-600 font-medium hover:text-brand-700 transition-all duration-300 ease-brand">
                 Experimente grátis por 7 dias
               </Link>
             </p>

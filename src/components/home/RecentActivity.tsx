@@ -37,7 +37,7 @@ export default function RecentActivity({
   if (loading) {
     return (
       <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4">
-        <Eyebrow tone="apg">Atividade recente</Eyebrow>
+        <Eyebrow tone="brand">Atividade recente</Eyebrow>
         <div className="mt-3 space-y-2">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-12 rounded-lg bg-bg-soft/50 animate-pulse" />
@@ -50,10 +50,10 @@ export default function RecentActivity({
   return (
     <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4">
       <div className="flex items-center justify-between">
-        <Eyebrow tone="apg">Atividade recente</Eyebrow>
+        <Eyebrow tone="brand">Atividade recente</Eyebrow>
         <Link
           href="/empreendimentos"
-          className="text-xs font-medium text-apg-700 hover:text-apg-800 transition-colors duration-300 ease-apg"
+          className="text-xs font-medium text-brand-700 hover:text-brand-800 transition-colors duration-300 ease-brand"
         >
           Ver tudo →
         </Link>
@@ -69,7 +69,7 @@ export default function RecentActivity({
             <li key={act.id}>
               <Link
                 href={`/empreendimentos/${act.propertyId}`}
-                className="flex items-center gap-3 rounded-lg border border-bg-soft px-3 py-2 hover:border-apg-200/60 hover:bg-apg-50/30 transition-all duration-300 ease-apg"
+                className="flex items-center gap-3 rounded-lg border border-bg-soft px-3 py-2 hover:border-brand-200/60 hover:bg-brand-50/30 transition-all duration-300 ease-brand"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-navy truncate">

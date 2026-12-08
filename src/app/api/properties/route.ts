@@ -6,21 +6,34 @@ export async function GET(request: NextRequest) {
   const auth = await requireAuth(request);
   if (!auth.ok) return auth.response!;
 
-  const properties = await prisma.property.findMany({
-    where: { organizationId: auth.orgId },
-    orderBy: { name: "asc" },
-    include: {
-      _count: {
-        select: {
-          logs: true,
-          documents: true,
-          managementReports: true,
+  const [properties, favorites] = await Promise.all([
+    prisma.property.findMany({
+      where: { organizationId: auth.orgId },
+      orderBy: { name: "asc" },
+      include: {
+        _count: {
+          select: {
+            logs: true,
+            documents: true,
+            managementReports: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.userPropertyFavorite.findMany({
+      where: { userId: auth.user!.id },
+      select: { propertyId: true },
+    }),
+  ]);
 
-  return NextResponse.json(properties);
+  const highlightedSet = new Set(favorites.map((f) => f.propertyId));
+
+  return NextResponse.json(
+    properties.map((p) => ({
+      ...p,
+      highlighted: highlightedSet.has(p.id),
+    }))
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -35,7 +48,17 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { name, address, state, type, area, units, since, description } = body;
+  const {
+    name,
+    address,
+    state,
+    type,
+    area,
+    units,
+    since,
+    description,
+    sharePointFolderUrl,
+  } = body;
 
   if (!name?.trim() || !address?.trim()) {
     return NextResponse.json(
@@ -55,6 +78,10 @@ export async function POST(request: NextRequest) {
       units: units || "",
       since: since || "",
       description: description || "",
+      sharePointFolderUrl:
+        typeof sharePointFolderUrl === "string"
+          ? sharePointFolderUrl.trim()
+          : "",
     },
   });
 

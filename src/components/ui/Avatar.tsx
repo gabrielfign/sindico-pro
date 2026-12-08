@@ -23,7 +23,7 @@ function initials(name?: string | null): string {
 
 function hashColor(name?: string | null): string {
   const colors = [
-    "bg-apg-400",
+    "bg-brand-400",
     "bg-sky-500",
     "bg-violet-500",
     "bg-amber-500",

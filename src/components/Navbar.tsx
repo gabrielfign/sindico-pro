@@ -61,9 +61,21 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleLogout = () => {
-    clearSession();
-    router.push("/login");
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem("sp_token");
+      if (token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    } catch {
+      // Logout local continua mesmo se o servidor falhar.
+    } finally {
+      clearSession();
+      router.push("/login");
+    }
   };
 
   const firstName = user?.name?.split(" ")[0] || "";
@@ -76,7 +88,7 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`sticky top-0 z-50 transition-all duration-300 ease-apg ${
+      className={`sticky top-0 z-50 transition-all duration-300 ease-brand ${
         scrolled
           ? "bg-white/85 backdrop-blur-md border-b border-bg-soft shadow-card"
           : "bg-white border-b border-bg-soft/60"
@@ -90,11 +102,11 @@ export default function Navbar() {
             className="flex items-center gap-2 shrink-0"
             aria-label="Sindico Pro — Início"
           >
-            <div className="w-8 h-8 rounded-lg bg-apg-500 flex items-center justify-center text-white font-bold text-sm shadow-apg">
+            <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center text-white font-bold text-sm shadow-brand">
               SP
             </div>
             <span className="text-lg font-bold text-navy hidden sm:block">
-              Sindico <span className="text-apg-500">Pro</span>
+              Sindico <span className="text-brand-500">Pro</span>
             </span>
           </Link>
 
@@ -107,7 +119,7 @@ export default function Navbar() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className={`relative flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-300 ease-apg focus:outline-none focus-visible:ring-2 focus-visible:ring-apg-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
+                      className={`relative flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-300 ease-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
                         active
                           ? "text-navy"
                           : "text-text-soft hover:text-navy"
@@ -118,7 +130,7 @@ export default function Navbar() {
                       {active && (
                         <span
                           aria-hidden
-                          className="absolute left-3 right-3 -bottom-[1px] h-[2px] bg-apg-500 rounded-full"
+                          className="absolute left-3 right-3 -bottom-[1px] h-[2px] bg-brand-500 rounded-full"
                         />
                       )}
                     </Link>
@@ -142,7 +154,7 @@ export default function Navbar() {
             {user && (
               <button
                 onClick={handleLogout}
-                className="text-xs font-semibold tracking-wide uppercase text-text-soft hover:text-critical transition-colors duration-300 ease-apg px-2 py-1 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-critical/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+                className="text-xs font-semibold tracking-wide uppercase text-text-soft hover:text-critical transition-colors duration-300 ease-brand px-2 py-1 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-critical/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
                 aria-label="Sair"
               >
                 Sair
@@ -161,7 +173,7 @@ export default function Navbar() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-lg transition-colors duration-300 ease-apg ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium rounded-lg transition-colors duration-300 ease-brand ${
                         active
                           ? "bg-navy text-white"
                           : "bg-bg-soft text-text-soft hover:text-navy"

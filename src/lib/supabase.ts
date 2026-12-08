@@ -63,3 +63,22 @@ export function generateFilePath(
   const safe = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
   return `${orgId}/${propertyId}/${timestamp}-${safe}`;
 }
+
+/**
+ * Extrai o path dentro do bucket a partir de uma URL pública do Storage
+ * (`.../storage/v1/object/public/<bucket>/<path>`). Retorna null quando a
+ * URL não é do bucket informado — nesse caso nada é apagado.
+ */
+export function publicUrlToStoragePath(
+  url: string,
+  bucket: string
+): string | null {
+  const marker = `/object/public/${bucket}/`;
+  const idx = url.indexOf(marker);
+  if (idx === -1) return null;
+  try {
+    return decodeURIComponent(url.slice(idx + marker.length));
+  } catch {
+    return url.slice(idx + marker.length);
+  }
+}

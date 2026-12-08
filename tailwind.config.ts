@@ -9,14 +9,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        apg: {
-          50: "#f4f8ee",
-          100: "#e6f0d8",
-          200: "#cee1b5",
-          400: "#8dbd59",
-          500: "#7aaa48",
-          600: "#5f8636",
-          700: "#4a672d",
+        // Marca Sindico Pro (D5 — paleta simples e minimalista):
+        // neutros + UM único acento contido, azul-marinho #16375E.
+        // Troca centralizada aqui; ver src/lib/brand.ts.
+        brand: {
+          50: "#eef2f7",
+          100: "#dbe4ee",
+          200: "#b9c9dc",
+          300: "#8fa6c2",
+          400: "#5b7ba3",
+          500: "#1e4a7a",
+          600: "#16375e",
+          700: "#122c4b",
+          800: "#0e233d",
+          900: "#0a1a2e",
         },
         navy: "#0F1E2E",
         "navy-soft": "#1A2C40",
@@ -31,10 +37,10 @@ const config: Config = {
       },
       boxShadow: {
         card: "0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04)",
-        apg: "0 4px 14px 0 rgb(122 170 72 / 0.15)",
+        brand: "0 4px 14px 0 rgb(22 55 94 / 0.15)",
       },
       transitionTimingFunction: {
-        apg: "cubic-bezier(0.4, 0, 0.2, 1)",
+        brand: "cubic-bezier(0.4, 0, 0.2, 1)",
       },
     },
   },

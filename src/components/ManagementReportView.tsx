@@ -1,0 +1,546 @@
+"use client";
+
+import type {
+  ManagementReportData,
+  Recommendation,
+} from "@/lib/managementReport";
+import BrandMark from "@/components/BrandMark";
+
+interface Props {
+  data: ManagementReportData;
+  monthLabel: string;
+  propertyName: string;
+  variant?: "screen" | "print";
+}
+
+const fmtInt = (n: number) => new Intl.NumberFormat("pt-BR").format(n);
+const fmtPct = (n: number) =>
+  `${n > 0 ? "+" : ""}${n.toFixed(1).replace(".", ",")}%`;
+const fmtBRLShort = (n: number) => {
+  if (n >= 1_000_000) return `R$ ${(n / 1_000_000).toFixed(2).replace(".", ",")}M`;
+  if (n >= 1_000) return `R$ ${Math.round(n / 1000)}K`;
+  return `R$ ${fmtInt(n)}`;
+};
+
+const recoIcon: Record<Recommendation["icon"], string> = {
+  star: "★",
+  warning: "!",
+  check: "✓",
+  leaf: "🌿",
+  water: "💧",
+  energy: "⚡",
+};
+
+const recoColor: Record<Recommendation["priority"], string> = {
+  alta: "border-l-red-500 bg-red-50/40",
+  media: "border-l-amber-500 bg-amber-50/40",
+  baixa: "border-l-brand-500 bg-brand-50/40",
+};
+
+const priorityLabel: Record<Recommendation["priority"], string> = {
+  alta: "Alta prioridade",
+  media: "Média prioridade",
+  baixa: "Informativa",
+};
+
+/**
+ * Extrai ano e mês curto de um rótulo "Mês/AAAA" (ex.: "Fevereiro/2026"
+ * → { year: 2026, monthShort: "Fev" }). A origem fixava 2025/2026 nos
+ * títulos das seções; aqui os rótulos acompanham a competência do relatório.
+ */
+function parseMonthLabel(monthLabel: string): {
+  year: number;
+  monthShort: string;
+} {
+  const yearMatch = monthLabel.match(/(\d{4})\s*$/);
+  const year = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear();
+  const monthName = monthLabel.split("/")[0]?.trim() ?? "";
+  return { year, monthShort: monthName.slice(0, 3) };
+}
+
+export default function ManagementReportView({
+  data,
+  monthLabel,
+  propertyName,
+  variant = "screen",
+}: Props) {
+  const isPrint = variant === "print";
+  const { year, monthShort } = parseMonthLabel(monthLabel);
+  const sectionCard = isPrint
+    ? "bg-white border border-gray-200 rounded-xl p-5 break-inside-avoid"
+    : "bg-white border border-gray-100 rounded-2xl p-6 shadow-sm";
+
+  const sectionTitle =
+    "text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-500";
+
+  return (
+    <div className={`space-y-6 ${isPrint ? "text-[13px]" : ""}`}>
+      {/* Header banner */}
+      <section
+        className={`relative overflow-hidden rounded-2xl bg-brand-600 text-white ${
+          isPrint ? "p-6" : "p-8"
+        } break-inside-avoid`}
+        style={{
+          printColorAdjust: "exact",
+          WebkitPrintColorAdjust: "exact",
+        }}
+      >
+        <div className="relative flex items-start gap-4">
+          <BrandMark
+            className={`shrink-0 shadow-lg ${isPrint ? "w-12 h-12" : "w-14 h-14"}`}
+          />
+          <div className="min-w-0">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-brand-100/90 font-semibold">
+              Relatório Gerencial Mensal
+            </p>
+            <h1 className="text-2xl md:text-3xl font-bold mt-1">{propertyName}</h1>
+            <p className="mt-1 text-brand-50/90 text-sm">
+              Competência: {monthLabel} • Elaborado por Sindico Pro
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* KPIs Dashboard */}
+      <section className={`${sectionCard}`}>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className={sectionTitle}>Dashboard — Indicadores do Mês</p>
+            <h2 className="text-lg font-semibold text-gray-900 mt-0.5">
+              Visão consolidada dos principais KPIs
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <KPI
+            title="Taxa de Ocupação"
+            value={`${data.kpis.occupancyRate.toFixed(1).replace(".", ",")}%`}
+            tone="good"
+          />
+          <KPI
+            title="Empresas Ativas"
+            value={fmtInt(data.kpis.activeCompanies)}
+          />
+          <KPI
+            title="Pop. Fixa / Dia"
+            value={fmtInt(data.kpis.dailyFixedPop)}
+          />
+          <KPI
+            title="Visitantes / Dia"
+            value={fmtInt(data.kpis.dailyVisitors)}
+          />
+          <KPI
+            title="m² Locáveis"
+            value={fmtInt(data.kpis.leasableAreaM2)}
+          />
+          <KPI
+            title="Saldo Conta Ordinária"
+            value={fmtBRLShort(data.kpis.ordinaryBalanceBRL)}
+            tone="good"
+          />
+          <KPI
+            title="Água Consumida"
+            value={`${fmtInt(data.kpis.waterConsumptionM3)} m³`}
+          />
+          <KPI
+            title="Econ. Água (YoY)"
+            value={fmtPct(data.kpis.waterSavingsPctYoY)}
+            tone={data.kpis.waterSavingsPctYoY < 0 ? "good" : "warn"}
+          />
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Overview */}
+        <section className={`${sectionCard} lg:col-span-2`}>
+          <p className={sectionTitle}>Visão Geral do Empreendimento</p>
+          <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+            {propertyName}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <InfoRow label="Localização" value={data.overview.location} />
+            <InfoRow label="Andares" value={data.overview.floors} />
+            <InfoRow label="Área Locável" value={data.overview.leasableArea} />
+            <InfoRow label="Heliponto" value={data.overview.heliport} />
+            <InfoRow label="Certificação" value={data.overview.certification} />
+            <InfoRow label="Garagem" value={data.overview.garage} />
+          </div>
+        </section>
+
+        {/* Financial */}
+        <section className={`${sectionCard}`}>
+          <p className={sectionTitle}>Financeiro — {monthLabel}</p>
+          <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+            Previsto x Realizado
+          </h2>
+          <div className="space-y-3">
+            <StatLine
+              label="Realizado"
+              value={data.financial.realizedBRL}
+              tone="neutral"
+            />
+            <StatLine
+              label="Desvio vs Previsto"
+              value={data.financial.deviationPct}
+              tone="good"
+            />
+            <StatLine
+              label={`Economia Acum. ${year}`}
+              value={data.financial.accumulatedSavingsBRL}
+              tone="good"
+            />
+          </div>
+          <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-[12px] text-amber-900">
+            <p className="font-semibold mb-1">Inadimplência</p>
+            <p>{data.financial.defaultsNote}</p>
+          </div>
+          <p className="text-xs text-gray-500 mt-3">
+            {data.financial.observations}
+          </p>
+        </section>
+      </div>
+
+      {/* Tenants */}
+      <section className={sectionCard}>
+        <p className={sectionTitle}>Locatários Ativos — Portfólio</p>
+        <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+          Distribuição por andar
+        </h2>
+        <div className="overflow-hidden rounded-xl border border-gray-100">
+          {data.tenants.map((t, i) => (
+            <div
+              key={`${t.floor}-${i}`}
+              className={`flex items-center gap-4 px-4 py-2.5 ${
+                i % 2 === 0 ? "bg-slate-50/70" : "bg-white"
+              }`}
+            >
+              <span className="inline-flex items-center justify-center text-[11px] font-bold text-brand-700 bg-brand-50 border border-brand-200 rounded-md w-14 h-7 shrink-0">
+                {t.floor}
+              </span>
+              <span className="text-sm text-gray-800">{t.names}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Investments */}
+      <section className={sectionCard}>
+        <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+          <div>
+            <p className={sectionTitle}>Investimentos & Melhorias {year}</p>
+            <h2 className="text-lg font-semibold text-gray-900 mt-0.5">
+              Obras concluídas e em andamento
+            </h2>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] text-gray-500 uppercase tracking-wider">
+              Total Investido ({year})
+            </p>
+            <p className="text-2xl font-bold text-brand-600">
+              {data.investments.totalInvestedBRL}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+            <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-3">
+              Concluídos em {year}
+            </p>
+            <ul className="space-y-2">
+              {data.investments.completed.map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="flex items-center gap-2 text-gray-800">
+                    <span className="text-emerald-600 font-bold">✓</span>
+                    {item.name}
+                  </span>
+                  <span className="font-semibold text-gray-900">
+                    {item.value}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+            <p className="text-xs font-semibold text-sky-700 uppercase tracking-wide mb-3">
+              Em andamento
+            </p>
+            <ul className="space-y-2">
+              {data.investments.inProgress.map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="flex items-center gap-2 text-gray-800">
+                    <span className="text-sky-600 font-bold">▸</span>
+                    {item.name}
+                  </span>
+                  <span className="font-semibold text-gray-900">
+                    {item.value}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Consumption */}
+      <section className={sectionCard}>
+        <p className={sectionTitle}>Consumos — Água & Energia</p>
+        <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+          Comparativo {year - 1} x {year}
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <UtilityCard
+            title="Eficiência Hídrica"
+            tone="good"
+            previousLabel={`${monthShort}/${year - 1}`}
+            previous={`${fmtInt(data.consumption.water.previous)} m³`}
+            currentLabel={`${monthShort}/${year}`}
+            current={`${fmtInt(data.consumption.water.current)} m³`}
+            changePct={data.consumption.water.changePct}
+            note={data.consumption.water.note}
+            footer={
+              data.consumption.water.savings
+                ? `Economia estimada: ${data.consumption.water.savings}`
+                : undefined
+            }
+          />
+          <UtilityCard
+            title="Energia Elétrica — Atenção"
+            tone="warn"
+            previousLabel={`${monthShort}/${year - 1}`}
+            previous={`${fmtInt(data.consumption.energy.previous)} kWh`}
+            currentLabel={`${monthShort}/${year}`}
+            current={`${fmtInt(data.consumption.energy.current)} kWh`}
+            changePct={data.consumption.energy.changePct}
+            note={data.consumption.energy.note}
+            footer={
+              data.consumption.energy.costCurrent
+                ? `Custo: ${data.consumption.energy.costPrevious} → ${data.consumption.energy.costCurrent}`
+                : undefined
+            }
+          />
+        </div>
+        <p className="text-[11px] text-gray-400 mt-3">
+          Fonte: {data.consumption.source}
+        </p>
+      </section>
+
+      {/* Maintenance */}
+      <section className={sectionCard}>
+        <p className={sectionTitle}>Manutenções — {monthLabel}</p>
+        <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+          Serviços executados e programação {year}
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-gray-200 p-4">
+            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-3">
+              Serviços Executados
+            </p>
+            <ul className="space-y-2 text-sm text-gray-800">
+              {data.maintenance.executed.map((item, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="text-brand-500 font-bold">▸</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-gray-200 p-4">
+            <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide mb-3">
+              Programação {year}
+            </p>
+            <ul className="space-y-2 text-sm">
+              {data.maintenance.scheduled2026.map((item, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-3 py-1 border-b border-gray-100 last:border-b-0"
+                >
+                  <span className="inline-flex items-center shrink-0 text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200 rounded-md px-2 py-1">
+                    {item.when}
+                  </span>
+                  <span className="text-gray-800">{item.task}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Recommendations */}
+      <section className={sectionCard}>
+        <p className={sectionTitle}>Recomendações Estratégicas — Sindico Pro</p>
+        <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
+          Análise para o proprietário investidor
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {data.recommendations.map((r, i) => (
+            <div
+              key={i}
+              className={`border-l-4 rounded-r-xl p-4 ${recoColor[r.priority]}`}
+            >
+              <div className="flex items-start gap-3">
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-gray-200 text-base shrink-0">
+                  {recoIcon[r.icon]}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-semibold text-gray-900 text-sm">
+                      {r.title}
+                    </h3>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+                        r.priority === "alta"
+                          ? "bg-red-100 text-red-700"
+                          : r.priority === "media"
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-brand-100 text-brand-800"
+                      }`}
+                    >
+                      {priorityLabel[r.priority]}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-gray-700 mt-1 leading-relaxed">
+                    {r.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/*
+        Rodapé/assinatura: agora renderizado pelo componente
+        ReportSignature externo (perfil do exportador + sistema Sindico Pro).
+      */}
+    </div>
+  );
+}
+
+function KPI({
+  title,
+  value,
+  tone = "neutral",
+}: {
+  title: string;
+  value: string;
+  tone?: "neutral" | "good" | "warn";
+}) {
+  const color =
+    tone === "good"
+      ? "text-emerald-600"
+      : tone === "warn"
+      ? "text-amber-600"
+      : "text-gray-900";
+  return (
+    <div className="relative rounded-xl border border-gray-100 bg-gradient-to-b from-white to-slate-50/40 px-4 py-3 break-inside-avoid">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+        {title}
+      </p>
+      <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-slate-50/60 border border-gray-100 px-3 py-2">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+        {label}
+      </p>
+      <p className="text-sm text-gray-900 mt-0.5">{value}</p>
+    </div>
+  );
+}
+
+function StatLine({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: string;
+  tone?: "neutral" | "good";
+}) {
+  const color = tone === "good" ? "text-emerald-600" : "text-gray-900";
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-gray-200 pb-2 last:border-b-0 last:pb-0">
+      <span className="text-xs text-gray-500">{label}</span>
+      <span className={`text-lg font-bold ${color}`}>{value}</span>
+    </div>
+  );
+}
+
+function UtilityCard({
+  title,
+  tone,
+  previousLabel,
+  previous,
+  currentLabel,
+  current,
+  changePct,
+  note,
+  footer,
+}: {
+  title: string;
+  tone: "good" | "warn";
+  previousLabel: string;
+  previous: string;
+  currentLabel: string;
+  current: string;
+  changePct: number;
+  note?: string;
+  footer?: string;
+}) {
+  const positive = changePct < 0; // reduction is positive
+  const toneCls =
+    tone === "good"
+      ? "border-emerald-200 bg-emerald-50/30"
+      : "border-amber-200 bg-amber-50/30";
+  const pctCls =
+    (tone === "good" && positive) || (tone !== "good" && positive)
+      ? "text-emerald-600"
+      : "text-amber-700";
+
+  return (
+    <div className={`rounded-xl border ${toneCls} p-4`}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold text-gray-900 text-sm">{title}</h3>
+        <span className={`text-lg font-bold ${pctCls}`}>
+          {fmtPct(changePct)}
+        </span>
+      </div>
+      <div className="flex items-end gap-3 mt-3">
+        <div className="flex-1">
+          <p className="text-[10px] text-gray-500 uppercase tracking-wide">
+            {previousLabel}
+          </p>
+          <p className="text-base font-semibold text-gray-700">{previous}</p>
+        </div>
+        <span className="text-gray-400 pb-1">→</span>
+        <div className="flex-1">
+          <p className="text-[10px] text-gray-500 uppercase tracking-wide">
+            {currentLabel}
+          </p>
+          <p className="text-base font-bold text-gray-900">{current}</p>
+        </div>
+      </div>
+      {note && <p className="text-xs text-gray-600 mt-3">{note}</p>}
+      {footer && (
+        <p className="text-[11px] text-gray-500 mt-2 italic">{footer}</p>
+      )}
+    </div>
+  );
+}

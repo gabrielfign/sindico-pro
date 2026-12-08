@@ -32,13 +32,13 @@ export default function StatsGrid({ stats, loading }: StatsGridProps) {
 
   return (
     <section>
-      <Eyebrow tone="apg">Visão geral</Eyebrow>
+      <Eyebrow tone="brand">Visão geral</Eyebrow>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
         {stats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
-            className="group rounded-2xl border border-bg-soft bg-white shadow-card p-4 hover:shadow-lg hover:border-apg-200/60 hover:-translate-y-0.5 transition-all duration-300 ease-apg"
+            className="group rounded-2xl border border-bg-soft bg-white shadow-card p-4 hover:shadow-lg hover:border-brand-200/60 hover:-translate-y-0.5 transition-all duration-300 ease-brand"
           >
             <div className="flex items-center justify-between">
               <span
@@ -51,7 +51,7 @@ export default function StatsGrid({ stats, loading }: StatsGridProps) {
                 {stat.value}
               </span>
             </div>
-            <p className="text-xs font-medium text-text-soft mt-2 group-hover:text-navy transition-colors duration-300 ease-apg">
+            <p className="text-xs font-medium text-text-soft mt-2 group-hover:text-navy transition-colors duration-300 ease-brand">
               {stat.label}
             </p>
           </Link>

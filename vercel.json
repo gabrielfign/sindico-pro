@@ -1,5 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "regions": ["gru1"]
-}
+{"$schema":"https://openapi.vercel.sh/vercel.json","crons":[{"path":"/api/cron/supervision-overdue","schedule":"0 0 * * *"}],"framework":"nextjs","regions":["gru1"]}

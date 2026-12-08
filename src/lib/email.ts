@@ -12,6 +12,72 @@ function isEnabled(): boolean {
   return true;
 }
 
+export interface SendEmailAttachment {
+  /** Nome do arquivo (exibido ao destinatário). */
+  filename: string;
+  /** MIME type (opcional). */
+  contentType?: string;
+  /** Conteúdo em base64 (decodificado p/ Buffer antes do envio). */
+  contentBase64: string;
+}
+
+export interface SendEmailInput {
+  to: string | string[];
+  /** Cópia (opcional). */
+  cc?: string | string[];
+  subject: string;
+  /** Corpo HTML. */
+  html: string;
+  /** Corpo texto (opcional; se ausente, o HTML é usado como está). */
+  text?: string;
+  /**
+   * Reply-To (D2): e-mail do usuário que origina o envio. O remetente
+   * (`from`) é sempre o endereço fixo do Sindico Pro.
+   */
+  replyTo?: string | string[];
+  /** Anexos (limites validados pela rota chamadora — ver lib/mailLimits.ts). */
+  attachments?: SendEmailAttachment[];
+}
+
+/**
+ * Envio genérico via Resend (D2 — remetente fixo, Reply-To = usuário).
+ * Retorna `true` se o e-mail foi aceito pelo Resend, `false` caso contrário
+ * (inclui Resend não configurado). Usado pelos e-mails de domínio
+ * (relatórios, supervisão) cujos corpos são montados em `lib/reportEmail.ts`
+ * e `lib/supervisionEmail.ts`.
+ */
+export async function sendEmail(input: SendEmailInput): Promise<boolean> {
+  if (!isEnabled()) return false;
+  try {
+    const { error } = await resend!.emails.send({
+      from: `Sindico Pro <${fromEmail}>`,
+      to: input.to,
+      ...(input.cc ? { cc: input.cc } : {}),
+      subject: input.subject,
+      html: input.html,
+      ...(input.text ? { text: input.text } : {}),
+      ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+      ...(input.attachments && input.attachments.length > 0
+        ? {
+            attachments: input.attachments.map((a) => ({
+              filename: a.filename,
+              content: Buffer.from(a.contentBase64, "base64"),
+              ...(a.contentType ? { contentType: a.contentType } : {}),
+            })),
+          }
+        : {}),
+    });
+    if (error) {
+      console.error("[email] Falha no envio via Resend:", error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("[email] Erro ao enviar e-mail:", err);
+    return false;
+  }
+}
+
 export async function sendMagicLinkEmail(
   to: string,
   name: string,
@@ -30,7 +96,7 @@ export async function sendMagicLinkEmail(
           Este link expira em 15 minutos.
         </p>
         <a href="${magicLink}"
-           style="display: inline-block; background: #7aaa48; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
           Entrar no Sindico Pro
         </a>
@@ -60,7 +126,7 @@ export async function sendWelcomeEmail(to: string, name: string, orgName: string
           Comece cadastrando seus empreendimentos e registrando sua primeira vistoria!
         </p>
         <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard"
-           style="display: inline-block; background: #7aaa48; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
           Acessar o painel
         </a>
@@ -88,7 +154,7 @@ export async function sendInviteEmail(
           <strong>${orgName}</strong> no Sindico Pro.
         </p>
         <a href="${inviteLink}"
-           style="display: inline-block; background: #7aaa48; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
           Aceitar convite
         </a>

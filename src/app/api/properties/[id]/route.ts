@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/apiAuth";
+import { requireAdmin, requireAuth } from "@/lib/apiAuth";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(
@@ -14,14 +14,17 @@ export async function GET(
     include: {
       logs: {
         orderBy: { date: "desc" },
-        take: 10,
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          score: true,
-          date: true,
-          user: { select: { name: true } },
+        // O board de demandas, os gráficos de esforço e os resumos
+        // (mensal/pendências) agregam sobre todos os relatórios do imóvel.
+        take: 200,
+        include: {
+          user: { select: { id: true, name: true } },
+          updatedBy: { select: { id: true, name: true } },
+          agendaItems: {
+            orderBy: { createdAt: "asc" },
+            include: { completedBy: { select: { id: true, name: true } } },
+          },
+          media: { orderBy: { createdAt: "asc" } },
         },
       },
       contacts: { orderBy: { name: "asc" } },
@@ -44,14 +47,22 @@ export async function GET(
     );
   }
 
-  return NextResponse.json(property);
+  const favorite = await prisma.userPropertyFavorite.findUnique({
+    where: {
+      userId_propertyId: { userId: auth.user!.id, propertyId: property.id },
+    },
+    select: { id: true },
+  });
+
+  return NextResponse.json({ ...property, highlighted: !!favorite });
 }
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const auth = await requireAuth(request);
+  // Edição de empreendimento é restrita a OWNER/ADMIN (como na origem).
+  const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response!;
 
   const existing = await prisma.property.findFirst({
@@ -66,7 +77,17 @@ export async function PATCH(
   }
 
   const body = await request.json();
-  const { name, address, state, type, area, units, since, description } = body;
+  const {
+    name,
+    address,
+    state,
+    type,
+    area,
+    units,
+    since,
+    description,
+    sharePointFolderUrl,
+  } = body;
 
   const property = await prisma.property.update({
     where: { id: params.id },
@@ -79,6 +100,12 @@ export async function PATCH(
       ...(units !== undefined && { units }),
       ...(since !== undefined && { since }),
       ...(description !== undefined && { description }),
+      ...(sharePointFolderUrl !== undefined && {
+        sharePointFolderUrl:
+          typeof sharePointFolderUrl === "string"
+            ? sharePointFolderUrl.trim()
+            : "",
+      }),
     },
   });
 
@@ -89,15 +116,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const auth = await requireAuth(request);
+  // Exclusão destrutiva só OWNER/ADMIN (como na origem).
+  const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response!;
-
-  if (auth.user!.currentOrgRole !== "OWNER" && auth.user!.currentOrgRole !== "ADMIN") {
-    return NextResponse.json(
-      { error: "Apenas admins podem deletar empreendimentos." },
-      { status: 403 }
-    );
-  }
 
   const existing = await prisma.property.findFirst({
     where: { id: params.id, organizationId: auth.orgId },

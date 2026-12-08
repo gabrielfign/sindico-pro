@@ -70,23 +70,23 @@ export default function LandingPage() {
       <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-bg-soft">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-apg-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
               <span className="text-white font-bold text-sm">SP</span>
             </div>
             <span className="font-bold text-navy text-lg tracking-tight">
-              Sindico <span className="text-apg-500">Pro</span>
+              Sindico <span className="text-brand-500">Pro</span>
             </span>
           </div>
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 border border-bg-soft text-graphite hover:border-apg-300 hover:text-apg-700 text-sm font-medium px-5 py-2 rounded-xl transition-all duration-300 ease-apg"
+              className="inline-flex items-center gap-2 border border-bg-soft text-graphite hover:border-brand-300 hover:text-brand-700 text-sm font-medium px-5 py-2 rounded-xl transition-all duration-300 ease-brand"
             >
               Entrar
             </Link>
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 bg-apg-500 hover:bg-apg-600 text-white text-sm font-medium px-5 py-2 rounded-xl shadow-apg hover:-translate-y-0.5 transition-all duration-300 ease-apg"
+              className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-5 py-2 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand"
             >
               Teste grátis
             </Link>
@@ -96,12 +96,12 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-4 pt-20 pb-16 text-center">
-        <div className="inline-flex items-center gap-2 bg-apg-50 text-apg-700 text-xs font-semibold tracking-[0.18em] uppercase px-4 py-1.5 rounded-full mb-6">
+        <div className="inline-flex items-center gap-2 bg-brand-50 text-brand-700 text-xs font-semibold tracking-[0.18em] uppercase px-4 py-1.5 rounded-full mb-6">
           7 dias grátis — sem cartão
         </div>
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-navy tracking-tight leading-tight max-w-4xl mx-auto">
           Gestão inteligente de{" "}
-          <span className="text-apg-500">sindicância</span> e empreendimentos
+          <span className="text-brand-500">sindicância</span> e empreendimentos
         </h1>
         <p className="mt-6 text-lg text-text-soft max-w-2xl mx-auto leading-relaxed">
           Relatórios de vistoria, demandas com prazo, supervisão diária e IA por voz.
@@ -110,7 +110,7 @@ export default function LandingPage() {
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             href="/register"
-            className="inline-flex items-center justify-center gap-2 bg-apg-500 hover:bg-apg-600 text-white text-base font-semibold px-8 py-3.5 rounded-xl shadow-apg hover:-translate-y-0.5 transition-all duration-300 ease-apg"
+            className="inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-base font-semibold px-8 py-3.5 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand"
           >
             Começar grátis
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,7 +119,7 @@ export default function LandingPage() {
           </Link>
           <a
             href="#features"
-            className="inline-flex items-center justify-center gap-2 border border-bg-soft text-graphite hover:border-apg-300 hover:text-apg-700 text-base font-medium px-8 py-3.5 rounded-xl transition-all duration-300 ease-apg"
+            className="inline-flex items-center justify-center gap-2 border border-bg-soft text-graphite hover:border-brand-300 hover:text-brand-700 text-base font-medium px-8 py-3.5 rounded-xl transition-all duration-300 ease-brand"
           >
             Ver funcionalidades
           </a>
@@ -129,7 +129,7 @@ export default function LandingPage() {
       {/* Features */}
       <section id="features" className="max-w-6xl mx-auto px-4 py-20">
         <div className="text-center mb-12">
-          <span className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600">
+          <span className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
             Funcionalidades
           </span>
           <h2 className="text-3xl font-bold text-navy tracking-tight mt-2">
@@ -140,10 +140,10 @@ export default function LandingPage() {
           {FEATURES.map((f) => (
             <div
               key={f.title}
-              className="bg-white border border-bg-soft rounded-2xl p-6 shadow-card hover:shadow-lg hover:border-apg-200/60 transition-all duration-300 ease-apg"
+              className="bg-white border border-bg-soft rounded-2xl p-6 shadow-card hover:shadow-lg hover:border-brand-200/60 transition-all duration-300 ease-brand"
             >
-              <div className="w-10 h-10 rounded-xl bg-apg-50 flex items-center justify-center mb-4">
-                <svg className="w-5 h-5 text-apg-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-10 h-10 rounded-xl bg-brand-50 flex items-center justify-center mb-4">
+                <svg className="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={f.icon} />
                 </svg>
               </div>
@@ -157,7 +157,7 @@ export default function LandingPage() {
       {/* Pricing */}
       <section id="pricing" className="max-w-6xl mx-auto px-4 py-20">
         <div className="text-center mb-12">
-          <span className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600">
+          <span className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
             Planos
           </span>
           <h2 className="text-3xl font-bold text-navy tracking-tight mt-2">
@@ -171,14 +171,14 @@ export default function LandingPage() {
           {PRICING.map((p) => (
             <div
               key={p.name}
-              className={`bg-white rounded-2xl p-8 transition-all duration-300 ease-apg ${
+              className={`bg-white rounded-2xl p-8 transition-all duration-300 ease-brand ${
                 p.highlight
-                  ? "border-2 border-apg-400 shadow-lg ring-1 ring-apg-200/50"
+                  ? "border-2 border-brand-400 shadow-lg ring-1 ring-brand-200/50"
                   : "border border-bg-soft shadow-card"
               }`}
             >
               {p.highlight && (
-                <div className="text-xs font-semibold tracking-[0.18em] uppercase text-apg-600 mb-3">
+                <div className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600 mb-3">
                   Mais popular
                 </div>
               )}
@@ -191,10 +191,10 @@ export default function LandingPage() {
               </div>
               <Link
                 href="/register"
-                className={`mt-6 w-full inline-flex items-center justify-center text-sm font-semibold py-3 rounded-xl transition-all duration-300 ease-apg ${
+                className={`mt-6 w-full inline-flex items-center justify-center text-sm font-semibold py-3 rounded-xl transition-all duration-300 ease-brand ${
                   p.highlight
-                    ? "bg-apg-500 hover:bg-apg-600 text-white shadow-apg hover:-translate-y-0.5"
-                    : "border border-bg-soft text-graphite hover:border-apg-300 hover:text-apg-700"
+                    ? "bg-brand-500 hover:bg-brand-600 text-white shadow-brand hover:-translate-y-0.5"
+                    : "border border-bg-soft text-graphite hover:border-brand-300 hover:text-brand-700"
                 }`}
               >
                 {p.cta}
@@ -202,7 +202,7 @@ export default function LandingPage() {
               <ul className="mt-6 space-y-3">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-text">
-                    <svg className="w-4 h-4 text-apg-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                     </svg>
                     {f}
@@ -224,7 +224,7 @@ export default function LandingPage() {
         </p>
         <Link
           href="/register"
-          className="mt-8 inline-flex items-center gap-2 bg-apg-500 hover:bg-apg-600 text-white text-base font-semibold px-10 py-4 rounded-xl shadow-apg hover:-translate-y-0.5 transition-all duration-300 ease-apg"
+          className="mt-8 inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-base font-semibold px-10 py-4 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand"
         >
           Criar conta grátis
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +237,7 @@ export default function LandingPage() {
       <footer className="border-t border-bg-soft bg-white">
         <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-apg-500 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-md bg-brand-500 flex items-center justify-center">
               <span className="text-white font-bold text-[10px]">SP</span>
             </div>
             <span className="text-sm font-semibold text-navy">Sindico Pro</span>

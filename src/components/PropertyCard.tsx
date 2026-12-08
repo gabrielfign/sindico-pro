@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
 interface PropertyCardProps {
@@ -17,22 +18,70 @@ interface PropertyCardProps {
     };
   };
   compact?: boolean;
+  highlighted?: boolean;
+  onToggleHighlight?: (next: boolean) => void | Promise<void>;
 }
 
 export default function PropertyCard({
   property,
   compact = false,
+  highlighted = false,
+  onToggleHighlight,
 }: PropertyCardProps) {
+  const [busy, setBusy] = useState(false);
+
+  const handleStarClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!onToggleHighlight || busy) return;
+    setBusy(true);
+    try {
+      await onToggleHighlight(!highlighted);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <Link href={`/empreendimentos/${property.id}`}>
       <div
-        className={`group relative bg-white border border-bg-soft shadow-card hover:shadow-lg hover:border-apg-200/60 hover:-translate-y-0.5 transition-all duration-300 ease-apg cursor-pointer ${
+        className={`group relative bg-white border border-bg-soft shadow-card hover:shadow-lg hover:border-brand-200/60 hover:-translate-y-0.5 transition-all duration-300 ease-brand cursor-pointer ${
           compact ? "rounded-xl p-3" : "rounded-2xl p-4"
         }`}
       >
-        <div className="min-w-0">
+        {onToggleHighlight && (
+          <button
+            type="button"
+            onClick={handleStarClick}
+            disabled={busy}
+            aria-pressed={highlighted}
+            aria-label={
+              highlighted
+                ? `Remover ${property.name} dos favoritos`
+                : `Favoritar ${property.name}`
+            }
+            className={`absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full flex items-center justify-center border transition-all duration-300 ease-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-60 ${
+              highlighted
+                ? "bg-amber-50 border-amber-200 text-amber-500"
+                : "bg-white border-bg-soft text-text-muted hover:text-amber-500 hover:border-amber-200"
+            }`}
+          >
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill={highlighted ? "currentColor" : "none"}
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
+            </svg>
+          </button>
+        )}
+        <div className={`min-w-0 ${onToggleHighlight ? "pr-8" : ""}`}>
           <h3
-            className={`font-semibold text-navy group-hover:text-apg-700 transition-colors duration-300 ease-apg truncate leading-tight ${
+            className={`font-semibold text-navy group-hover:text-brand-700 transition-colors duration-300 ease-brand truncate leading-tight ${
               compact ? "text-sm" : "text-[15px]"
             }`}
           >

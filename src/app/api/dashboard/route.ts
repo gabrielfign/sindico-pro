@@ -13,11 +13,32 @@ export async function GET(request: NextRequest) {
 
   const [
     propertyCount,
+    reportCount,
+    openDemands,
+    favoriteCount,
     recentLogs,
     org,
     memberCount,
   ] = await Promise.all([
     prisma.property.count({ where: { organizationId: orgId } }),
+    // Total real de relatórios da org (não o tamanho da lista paginada).
+    prisma.activityLog.count({
+      where: { property: { organizationId: orgId } },
+    }),
+    // Demandas abertas = itens de agenda com prazo e sem conclusão.
+    prisma.agendaItem.count({
+      where: {
+        completedAt: null,
+        dueDate: { not: null },
+        activity: { property: { organizationId: orgId } },
+      },
+    }),
+    prisma.userPropertyFavorite.count({
+      where: {
+        userId: auth.user!.id,
+        property: { organizationId: orgId },
+      },
+    }),
     prisma.activityLog.findMany({
       where: { property: { organizationId: orgId } },
       orderBy: { date: "desc" },
@@ -65,7 +86,9 @@ export async function GET(request: NextRequest) {
     trialDaysLeft,
     propertyCount,
     memberCount,
-    reportCount: recentLogs.length,
+    reportCount,
+    openDemands,
+    favoriteCount,
     activities,
   });
 }

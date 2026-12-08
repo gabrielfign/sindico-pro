@@ -25,3 +25,23 @@ body {
     text-wrap: balance;
   }
 }
+
+/* Impressão de relatórios (resumos mensal/pendências, links públicos) */
+.print-only {
+  display: none !important;
+}
+@media print {
+  .print-only {
+    display: block !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

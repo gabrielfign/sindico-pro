@@ -107,6 +107,10 @@ model Property {
   units          String       @default("")
   since          String       @default("")
   description    String       @default("")
+  // Link externo opcional para a pasta de arquivos do condomínio.
+  // Sem integração Graph externa (D1): o upload real vai para o
+  // Supabase Storage; este campo guarda apenas a URL da pasta.
+  sharePointFolderUrl String   @default("")
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

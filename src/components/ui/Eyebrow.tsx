@@ -2,19 +2,19 @@ import { ReactNode } from "react";
 
 interface EyebrowProps {
   children: ReactNode;
-  tone?: "apg" | "navy" | "muted";
+  tone?: "brand" | "navy" | "muted";
   className?: string;
 }
 
 const TONE_CLASSES = {
-  apg: "text-apg-600",
+  brand: "text-brand-600",
   navy: "text-navy",
   muted: "text-text-soft",
 };
 
 export default function Eyebrow({
   children,
-  tone = "apg",
+  tone = "brand",
   className = "",
 }: EyebrowProps) {
   return (

@@ -2,13 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Container from "@/components/ui/Container";
 import WelcomeHero from "@/components/home/WelcomeHero";
 import StatsGrid from "@/components/home/StatsGrid";
 import RecentActivity from "@/components/home/RecentActivity";
-import Eyebrow from "@/components/ui/Eyebrow";
+import OpsBrief from "@/components/home/OpsBrief";
+import DraftsCard from "@/components/home/DraftsCard";
+import DocsValidityCard, {
+  type DocsValiditySnapshot,
+} from "@/components/home/DocsValidityCard";
+import HighlightsSection, {
+  type HighlightProperty,
+  type PropertyPulse,
+} from "@/components/home/HighlightsSection";
 import {
   apiFetch,
   clearSession,
@@ -24,6 +31,8 @@ interface DashboardData {
   propertyCount: number;
   memberCount: number;
   reportCount: number;
+  openDemands: number;
+  favoriteCount: number;
   activities: {
     id: string;
     propertyId: string;
@@ -35,11 +44,28 @@ interface DashboardData {
   }[];
 }
 
+interface FeedResponse {
+  usingFallback: boolean;
+  favoriteCount: number;
+  pending: {
+    total: number;
+    overdue: number;
+    dueSoon: number;
+    onTrack: number;
+  };
+  docsValidity?: DocsValiditySnapshot | null;
+  byProperty?: PropertyPulse[];
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [properties, setProperties] = useState<HighlightProperty[]>([]);
+  const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingProperties, setLoadingProperties] = useState(true);
+  const [loadingFeed, setLoadingFeed] = useState(true);
 
   useEffect(() => {
     const session = getSessionUser();
@@ -49,11 +75,15 @@ export default function DashboardPage() {
     }
     setUser(session);
 
+    const handleUnauthorized = () => {
+      clearSession();
+      router.replace("/login");
+    };
+
     apiFetch("/api/dashboard")
       .then((res) => {
         if (isUnauthorized(res)) {
-          clearSession();
-          router.replace("/login");
+          handleUnauthorized();
           return null;
         }
         return res.ok ? res.json() : null;
@@ -63,14 +93,72 @@ export default function DashboardPage() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+
+    apiFetch("/api/properties")
+      .then((res) => {
+        if (isUnauthorized(res)) {
+          handleUnauthorized();
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((d) => {
+        if (Array.isArray(d)) setProperties(d);
+        setLoadingProperties(false);
+      })
+      .catch(() => setLoadingProperties(false));
+
+    apiFetch("/api/me/feed")
+      .then((res) => {
+        if (isUnauthorized(res)) {
+          handleUnauthorized();
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
+      .then((d: FeedResponse | null) => {
+        if (d && d.pending) setFeed(d);
+        setLoadingFeed(false);
+      })
+      .catch(() => setLoadingFeed(false));
   }, [router]);
+
+  const handleToggleHighlight = async (propertyId: string, next: boolean) => {
+    setProperties((prev) =>
+      prev.map((p) => (p.id === propertyId ? { ...p, highlighted: next } : p))
+    );
+    try {
+      const res = await apiFetch(`/api/me/favorites/${propertyId}`, {
+        method: next ? "PUT" : "DELETE",
+      });
+      if (!res.ok) throw new Error("toggle failed");
+      apiFetch("/api/me/feed")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: FeedResponse | null) => {
+          if (d?.pending) setFeed(d);
+        })
+        .catch(() => {});
+    } catch {
+      setProperties((prev) =>
+        prev.map((p) =>
+          p.id === propertyId ? { ...p, highlighted: !next } : p
+        )
+      );
+    }
+  };
+
+  const highlightedCount = properties.filter((p) => p.highlighted).length;
+  const favoriteCount = feed?.favoriteCount ?? highlightedCount;
+  const showDocsCard = loadingFeed
+    ? loadingProperties || highlightedCount > 0
+    : favoriteCount > 0;
 
   const stats = [
     {
       label: "Empreendimentos",
       value: data?.propertyCount ?? 0,
       href: "/empreendimentos",
-      color: "#5f8636",
+      color: "#122C4B",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -89,24 +177,24 @@ export default function DashboardPage() {
       ),
     },
     {
-      label: "Membros da equipe",
-      value: data?.memberCount ?? 0,
-      href: "/settings",
-      color: "#7aaa48",
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-      ),
-    },
-    {
       label: "Demandas abertas",
-      value: "—",
+      value: data?.openDemands ?? 0,
       href: "/demandas",
       color: "#eab308",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      ),
+    },
+    {
+      label: "Favoritos",
+      value: data?.favoriteCount ?? 0,
+      href: "/empreendimentos?favoritos=1",
+      color: "#16375E",
+      icon: (
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
         </svg>
       ),
     },
@@ -116,97 +204,68 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-bg">
       <Navbar />
 
-      <Container as="main" className="py-4 md:py-6 space-y-4">
-        {/* Trial banner */}
+      <Container as="main" className="py-3 md:py-4 space-y-2.5 md:space-y-3">
+        {/* Trial banner (sem link p/ cobrança — a página ainda não existe) */}
         {data?.trialDaysLeft !== null && data?.trialDaysLeft !== undefined && (
-          <div className="rounded-xl border border-apg-200 bg-apg-50/60 px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-6 h-6 rounded-full bg-apg-400 text-white flex items-center justify-center text-xs font-bold shrink-0">
-                {data.trialDaysLeft}
-              </span>
-              <p className="text-sm text-navy">
-                <span className="font-semibold">
-                  {data.trialDaysLeft} dia{data.trialDaysLeft !== 1 ? "s" : ""}
-                </span>{" "}
-                restantes no trial gratuito
-              </p>
-            </div>
-            <Link
-              href="/settings/billing"
-              className="shrink-0 text-xs font-semibold text-apg-700 hover:text-apg-800 border border-apg-300 bg-white px-3 py-1.5 rounded-lg hover:shadow-sm transition-all duration-300 ease-apg"
-            >
-              Fazer upgrade
-            </Link>
+          <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-brand-400 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              {data.trialDaysLeft}
+            </span>
+            <p className="text-sm text-navy">
+              <span className="font-semibold">
+                {data.trialDaysLeft} dia{data.trialDaysLeft !== 1 ? "s" : ""}
+              </span>{" "}
+              restantes no trial gratuito
+            </p>
           </div>
         )}
 
-        {/* Welcome */}
+        {/* Row 1: Hero full width */}
         <WelcomeHero user={user} />
 
         {/* Stats */}
         <StatsGrid stats={stats} loading={loading} />
 
-        {/* Quick actions + Activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Quick actions */}
-          <div className="lg:col-span-4">
-            <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 h-full">
-              <Eyebrow tone="apg">Ações rápidas</Eyebrow>
-              <div className="mt-3 space-y-2">
-                <Link
-                  href="/empreendimentos/novo"
-                  className="flex items-center gap-3 rounded-xl border border-bg-soft px-3 py-3 hover:border-apg-200/60 hover:bg-apg-50/30 transition-all duration-300 ease-apg group"
-                >
-                  <span className="w-9 h-9 rounded-lg bg-apg-50 border border-apg-100 flex items-center justify-center text-apg-600 group-hover:bg-apg-100 transition-colors">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-navy">Novo empreendimento</p>
-                    <p className="text-[11px] text-text-soft">Cadastrar no portfólio</p>
-                  </div>
-                </Link>
-                <Link
-                  href="/empreendimentos"
-                  className="flex items-center gap-3 rounded-xl border border-bg-soft px-3 py-3 hover:border-apg-200/60 hover:bg-apg-50/30 transition-all duration-300 ease-apg group"
-                >
-                  <span className="w-9 h-9 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 group-hover:bg-sky-100 transition-colors">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-navy">Ver empreendimentos</p>
-                    <p className="text-[11px] text-text-soft">Acessar portfólio completo</p>
-                  </div>
-                </Link>
-                <Link
-                  href="/demandas"
-                  className="flex items-center gap-3 rounded-xl border border-bg-soft px-3 py-3 hover:border-apg-200/60 hover:bg-apg-50/30 transition-all duration-300 ease-apg group"
-                >
-                  <span className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 group-hover:bg-amber-100 transition-colors">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-navy">Board de demandas</p>
-                    <p className="text-[11px] text-text-soft">Kanban de pendências</p>
-                  </div>
-                </Link>
-              </div>
-            </section>
+        {/* Row 2: Briefing (7) | Rascunhos (5) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          <div className="lg:col-span-7 min-h-0">
+            <OpsBrief
+              pending={feed?.pending ?? null}
+              loading={loadingFeed}
+              fallback={feed?.usingFallback}
+              favoriteCount={feed?.favoriteCount ?? highlightedCount}
+            />
           </div>
+          <div className="lg:col-span-5 min-h-0">
+            <DraftsCard />
+          </div>
+        </div>
 
-          {/* Recent activity */}
-          <div className="lg:col-span-8">
+        {/* Row 3: Vigência (7, só com favoritos) | Atividade recente (5) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+          {showDocsCard && (
+            <div className="lg:col-span-7 min-h-0">
+              <DocsValidityCard
+                snapshot={feed?.docsValidity ?? null}
+                loading={loadingFeed}
+                favoriteCount={favoriteCount}
+              />
+            </div>
+          )}
+          <div className={`${showDocsCard ? "lg:col-span-5" : "lg:col-span-12"} min-h-0`}>
             <RecentActivity
               activities={data?.activities ?? []}
               loading={loading}
             />
           </div>
         </div>
+
+        {/* Row 4: Favoritos (full width) */}
+        <HighlightsSection
+          properties={properties}
+          loading={loadingProperties}
+          onToggleHighlight={handleToggleHighlight}
+        />
       </Container>
     </div>
   );

@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   title: "Sindico Pro | Gestão Inteligente do Empreendimento",
   description:
     "Plataforma para empresas de sindicância e gestão predial. Relatórios de vistoria, demandas, supervisão diária e IA — tudo em um só lugar.",
+  icons: {
+    icon: "/favicon.svg",
+  },
   openGraph: {
     title: "Sindico Pro | Gestão Inteligente do Empreendimento",
     description:
