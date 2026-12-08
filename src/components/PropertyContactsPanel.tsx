@@ -197,7 +197,7 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
           <button
             type="button"
             onClick={openCreate}
-            className="shrink-0 text-xs font-semibold text-brand-700 hover:text-brand-800 border border-brand-200 bg-brand-50/50 px-3 py-1.5 rounded-lg hover:bg-brand-50 transition-colors"
+            className="shrink-0 text-xs font-semibold text-navy bg-white border border-bg-soft px-3 py-1.5 rounded-lg hover:border-brand-300 hover:text-brand-700 transition-colors"
           >
             + Adicionar
           </button>
@@ -205,7 +205,6 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
       </div>
 
       <div className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 md:p-5">
-      <div className="mt-1">
         {loading ? (
           <p className="text-sm text-text-soft">Carregando contatos…</p>
         ) : (
@@ -382,7 +381,6 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
             )}
           </>
         )}
-      </div>
       </div>
 
       <ConfirmDialog
