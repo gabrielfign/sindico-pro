@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Container from "@/components/ui/Container";
 import WelcomeHero from "@/components/home/WelcomeHero";
@@ -205,6 +206,15 @@ export default function DashboardPage() {
       <Navbar />
 
       <Container as="main" className="py-3 md:py-4 space-y-2.5 md:space-y-3">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
+          <Link href="/dashboard" className="font-medium text-brand-700 hover:text-brand-800 hover:underline">
+            Início
+          </Link>
+          <span className="text-text-muted" aria-hidden>/</span>
+          <span className="text-text-soft" aria-current="page">Dashboard</span>
+        </nav>
+
         {/* Trial banner (sem link p/ cobrança — a página ainda não existe) */}
         {data?.trialDaysLeft !== null && data?.trialDaysLeft !== undefined && (
           <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3 flex items-center gap-2">
@@ -220,39 +230,55 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Row 1: Hero full width */}
-        <WelcomeHero user={user} />
+        {/* Row 1: Hero full width + botões à direita */}
+        <WelcomeHero
+          user={user}
+          actions={
+            <>
+              <Link
+                href="/empreendimentos/novo"
+                className="inline-flex items-center justify-center gap-2 bg-brand-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-brand hover:bg-brand-600 hover:-translate-y-0.5 transition-all duration-300 ease-brand whitespace-nowrap"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Novo empreendimento
+              </Link>
+              <Link
+                href="/demandas"
+                className="inline-flex items-center justify-center gap-2 bg-white text-navy text-sm font-medium px-4 py-2.5 rounded-xl border border-bg-soft shadow-card hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand whitespace-nowrap"
+              >
+                Ver demandas
+              </Link>
+            </>
+          }
+        />
 
         {/* Stats */}
         <StatsGrid stats={stats} loading={loading} />
 
-        {/* Row 2: Briefing (7) | Rascunhos (5) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          <div className="lg:col-span-7 min-h-0">
+        {/* Row 2: 2 colunas (esquerda ~1/3 | direita ~2/3) — mesma ordem do original:
+            esquerda: Rascunhos (a "Minha agenda" do original não existe aqui —
+            dependia do Microsoft Graph, excluído pela decisão D1);
+            direita: Pendências (OpsBrief), Vigência e Atividade recente empilhados */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <div className="lg:col-span-4 min-h-0">
+            <DraftsCard />
+          </div>
+          <div className="lg:col-span-8 min-h-0 space-y-3">
             <OpsBrief
               pending={feed?.pending ?? null}
               loading={loadingFeed}
               fallback={feed?.usingFallback}
               favoriteCount={feed?.favoriteCount ?? highlightedCount}
             />
-          </div>
-          <div className="lg:col-span-5 min-h-0">
-            <DraftsCard />
-          </div>
-        </div>
-
-        {/* Row 3: Vigência (7, só com favoritos) | Atividade recente (5) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          {showDocsCard && (
-            <div className="lg:col-span-7 min-h-0">
+            {showDocsCard && (
               <DocsValidityCard
                 snapshot={feed?.docsValidity ?? null}
                 loading={loadingFeed}
                 favoriteCount={favoriteCount}
               />
-            </div>
-          )}
-          <div className={`${showDocsCard ? "lg:col-span-5" : "lg:col-span-12"} min-h-0`}>
+            )}
             <RecentActivity
               activities={data?.activities ?? []}
               loading={loading}
@@ -260,7 +286,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Row 4: Favoritos (full width) */}
+        {/* Row 3: Favoritos (full width) */}
         <HighlightsSection
           properties={properties}
           loading={loadingProperties}

@@ -6,6 +6,8 @@ import { SessionUser } from "@/lib/authClient";
 
 interface WelcomeHeroProps {
   user: SessionUser | null;
+  /** Botões de ação à direita da linha de título (ex.: Novo empreendimento). */
+  actions?: React.ReactNode;
 }
 
 function getGreetingEyebrow(date = new Date()): string {
@@ -32,7 +34,7 @@ function formatLongDate(date = new Date()): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
-export default function WelcomeHero({ user }: WelcomeHeroProps) {
+export default function WelcomeHero({ user, actions }: WelcomeHeroProps) {
   const displayName = user?.name?.trim() || "Bem-vindo";
   const { given, family } = splitDisplayName(displayName);
   const greetingEyebrow = getGreetingEyebrow();
@@ -96,6 +98,12 @@ export default function WelcomeHero({ user }: WelcomeHeroProps) {
               </p>
             )}
           </div>
+
+          {actions && (
+            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              {actions}
+            </div>
+          )}
         </div>
       </div>
     </section>

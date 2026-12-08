@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import Container from "@/components/ui/Container";
 import Eyebrow from "@/components/ui/Eyebrow";
 import BrDateInput from "@/components/BrDateInput";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -202,12 +201,12 @@ export default function PropertyAtasPage() {
     return (
       <div className="min-h-screen bg-bg">
         <Navbar />
-        <Container as="main" className="py-8">
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-bg-soft rounded w-1/3" />
             <div className="h-40 bg-bg-soft rounded-2xl" />
           </div>
-        </Container>
+        </main>
       </div>
     );
   }
@@ -215,7 +214,7 @@ export default function PropertyAtasPage() {
   return (
     <div className="min-h-screen bg-bg">
       <Navbar />
-      <Container as="main" className="py-6 md:py-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
         <nav className="flex items-center gap-2 text-sm text-text-soft mb-6">
           <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
             Dashboard
@@ -235,11 +234,10 @@ export default function PropertyAtasPage() {
           <div>
             <Eyebrow tone="brand">Empreendimento</Eyebrow>
             <h1 className="text-2xl font-bold text-navy tracking-tight mt-1">
-              Atas de reunião
+              Atas
             </h1>
             <p className="text-sm text-text-soft mt-1">
-              Assembleias, conselho e demais registros oficiais do
-              empreendimento.
+              Consulte e gerencie as atas de reuniões do empreendimento.
             </p>
           </div>
           <button
@@ -247,7 +245,7 @@ export default function PropertyAtasPage() {
             onClick={() => (showForm ? resetForm() : openForm())}
             className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand"
           >
-            {showForm ? "Cancelar" : "Nova ata"}
+            {showForm ? "Cancelar" : "+ Nova ata"}
           </button>
         </div>
 
@@ -363,7 +361,7 @@ export default function PropertyAtasPage() {
         )}
 
         {/* Filtro por tipo */}
-        <div className="flex flex-wrap gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-6">
           <button
             type="button"
             onClick={() => setTypeFilter("all")}
@@ -399,46 +397,92 @@ export default function PropertyAtasPage() {
             </p>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {visible.map((ata) => (
               <li
                 key={ata.id}
-                className="rounded-2xl border border-bg-soft bg-white shadow-card px-4 py-3 flex items-center gap-3"
+                className="bg-white border border-bg-soft rounded-2xl shadow-card p-4 md:p-5 hover:border-brand-200/60 transition-all duration-300 ease-brand"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-navy truncate">
-                    {ata.title}
-                  </p>
-                  <p className="text-xs text-text-soft mt-0.5">
-                    {normalizeAtaMeetingType(ata.meetingType)} ·{" "}
-                    {formatDateBR(ata.meetingDate)} · {ata.fileName} ·
-                    enviado por {ata.uploadedBy.name}
-                    {ata.notes ? ` · ${ata.notes}` : ""}
-                  </p>
-                </div>
-                <a
-                  href={ata.fileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download={ata.fileName}
-                  className="shrink-0 text-xs font-semibold text-brand-700 hover:text-brand-800"
-                >
-                  Baixar
-                </a>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setPendingDelete(ata)}
-                    className="shrink-0 text-xs font-semibold text-critical hover:underline"
+                <div className="flex items-start gap-4">
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-brand-50 text-brand-700"
+                    aria-hidden
                   >
-                    Excluir
-                  </button>
-                )}
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.8}
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-bold text-text">
+                        {ata.title}
+                      </h3>
+                      <span className="shrink-0 text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">
+                        {normalizeAtaMeetingType(ata.meetingType)}
+                      </span>
+                    </div>
+                    {ata.notes && (
+                      <p className="text-xs text-text-soft mt-1 line-clamp-2">
+                        {ata.notes}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-text-muted">
+                      <span className="font-semibold text-navy tabular-nums">
+                        Reunião {formatDateBR(ata.meetingDate)}
+                      </span>
+                      <span>·</span>
+                      <span className="truncate">{ata.fileName}</span>
+                      <span>·</span>
+                      <span>
+                        por {ata.uploadedBy.name.split(" ")[0]} ·{" "}
+                        {formatDateBR(ata.createdAt)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-3">
+                      <a
+                        href={ata.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={ata.fileName}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-3 py-1.5 rounded-lg transition-all duration-200 ease-out"
+                      >
+                        Baixar PDF
+                      </a>
+                      <a
+                        href={ata.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:text-brand-800 px-3 py-1.5"
+                      >
+                        Visualizar
+                      </a>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(ata)}
+                          className="text-xs font-semibold text-text-muted hover:text-critical px-2 py-1.5"
+                        >
+                          Excluir
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
         )}
-      </Container>
+      </main>
 
       <ConfirmDialog
         open={pendingDelete !== null}

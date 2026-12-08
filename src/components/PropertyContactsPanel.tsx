@@ -179,13 +179,13 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
   };
 
   return (
-    <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4">
-      <div className="flex items-end justify-between gap-3">
+    <section className="mb-10">
+      <div className="flex items-end justify-between gap-3 mb-4 flex-wrap">
         <div>
           <span className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
             Comunicação
           </span>
-          <h2 className="text-base font-bold text-navy tracking-tight mt-0.5">
+          <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
             Contatos
           </h2>
           <p className="text-xs text-text-soft mt-0.5">
@@ -204,7 +204,8 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
         )}
       </div>
 
-      <div className="mt-3">
+      <div className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 md:p-5">
+      <div className="mt-1">
         {loading ? (
           <p className="text-sm text-text-soft">Carregando contatos…</p>
         ) : (
@@ -381,6 +382,7 @@ export default function PropertyContactsPanel({ propertyId }: Props) {
             )}
           </>
         )}
+      </div>
       </div>
 
       <ConfirmDialog

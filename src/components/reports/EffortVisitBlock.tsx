@@ -53,14 +53,14 @@ const BUCKET_STYLE: Record<
     label: "Em prazo",
     headerClass: "text-emerald-700",
     pillClass:
-      "bg-emerald-50 text-emerald-700 border-emerald-200",
+      "bg-emerald-50 text-emerald-700 border-emerald-200 print:bg-emerald-50",
     iconClass: "text-emerald-700",
   },
   foraPrazo: {
     label: "Fora do prazo",
     headerClass: "text-red-700",
     pillClass:
-      "bg-red-50 text-red-700 border-red-200",
+      "bg-red-50 text-red-700 border-red-200 print:bg-red-50",
     iconClass: "text-red-700",
   },
 };

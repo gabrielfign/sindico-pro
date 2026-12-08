@@ -46,7 +46,12 @@ const LINKS: NavLink[] = [
   },
 ];
 
-export default function Navbar() {
+/**
+ * Cabeçalho superior. Por padrão é fixo (`sticky top-0`); páginas que
+ * rolam com o cabeçalho junto (ex.: supervisão, como no original)
+ * passam `sticky={false}`.
+ */
+export default function Navbar({ sticky = true }: { sticky?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -88,7 +93,9 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`sticky top-0 z-50 transition-all duration-300 ease-brand ${
+      className={`${
+        sticky ? "sticky top-0 z-50" : "relative"
+      } transition-all duration-300 ease-brand ${
         scrolled
           ? "bg-white/85 backdrop-blur-md border-b border-bg-soft shadow-card"
           : "bg-white border-b border-bg-soft/60"

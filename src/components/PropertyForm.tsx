@@ -107,34 +107,42 @@ export default function PropertyForm({
         </div>
       )}
 
-      {/* Name */}
+      {/* Título do cartão (levantamento visual §10): Informações básicas */}
       <div>
-        <label className={labelClass}>Nome do empreendimento *</label>
-        <input
-          type="text"
-          value={form.name}
-          onChange={(e) => set("name", e.target.value)}
-          placeholder="Ed. Central Business Tower"
-          className={inputClass}
-          required
-        />
+        <h2 className="text-base font-bold text-navy">Informações básicas</h2>
+        <p className="text-sm text-text-soft mt-0.5">
+          Preencha os dados do empreendimento.
+        </p>
       </div>
 
-      {/* Address */}
-      <div>
-        <label className={labelClass}>Endereço *</label>
-        <input
-          type="text"
-          value={form.address}
-          onChange={(e) => set("address", e.target.value)}
-          placeholder="Av. Rio Branco, 123 — Centro, Rio de Janeiro"
-          className={inputClass}
-          required
-        />
-      </div>
+      {/* Grade única em 2 colunas, na ordem do original (PropertyForm do
+          SYNDIC-APP): Nome | Endereço, UF | Tipo, Área total (m²) |
+          Unidades, Gestão desde sozinho na coluna esquerda. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label className={labelClass}>Nome do empreendimento *</label>
+          <input
+            type="text"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+            placeholder="Ed. Central Business Tower"
+            className={inputClass}
+            required
+          />
+        </div>
 
-      {/* State + Type */}
-      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className={labelClass}>Endereço *</label>
+          <input
+            type="text"
+            value={form.address}
+            onChange={(e) => set("address", e.target.value)}
+            placeholder="Av. Rio Branco, 123 — Centro, Rio de Janeiro"
+            className={inputClass}
+            required
+          />
+        </div>
+
         <div>
           <label className={labelClass}>UF</label>
           <select
@@ -149,6 +157,7 @@ export default function PropertyForm({
             ))}
           </select>
         </div>
+
         <div>
           <label className={labelClass}>Tipo</label>
           <select
@@ -163,12 +172,9 @@ export default function PropertyForm({
             ))}
           </select>
         </div>
-      </div>
 
-      {/* Area + Units + Since */}
-      <div className="grid grid-cols-3 gap-4">
         <div>
-          <label className={labelClass}>Área</label>
+          <label className={labelClass}>Área total (m²)</label>
           <input
             type="text"
             value={form.area}
@@ -177,6 +183,7 @@ export default function PropertyForm({
             className={inputClass}
           />
         </div>
+
         <div>
           <label className={labelClass}>Unidades</label>
           <input
@@ -187,8 +194,9 @@ export default function PropertyForm({
             className={inputClass}
           />
         </div>
+
         <div>
-          <label className={labelClass}>Desde</label>
+          <label className={labelClass}>Gestão desde</label>
           <input
             type="text"
             value={form.since}
@@ -228,13 +236,13 @@ export default function PropertyForm({
         </span>
       </div>
 
-      {/* Actions */}
+      {/* Rodapé (levantamento visual §10): Cancelar à esquerda, botão à direita. */}
       <div className="flex items-center justify-between pt-2">
         <Link
           href={cancelHref}
           className="text-sm font-medium text-text-soft hover:text-navy transition-colors duration-300 ease-brand"
         >
-          ← Voltar
+          Cancelar
         </Link>
         <button
           type="submit"

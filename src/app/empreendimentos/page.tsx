@@ -116,12 +116,21 @@ export default function EmpreendimentosPage() {
       <Navbar />
 
       <Container as="main" className="py-6 md:py-8">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs">
+          <Link href="/dashboard" className="font-medium text-brand-700 hover:text-brand-800 hover:underline">
+            Início
+          </Link>
+          <span className="text-text-muted" aria-hidden>/</span>
+          <span className="text-text-soft" aria-current="page">Empreendimentos</span>
+        </nav>
+
         {/* Header */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <Eyebrow tone="brand">Portfólio</Eyebrow>
+            <Eyebrow tone="brand">Catálogo</Eyebrow>
             <h1 className="text-2xl font-bold text-navy mt-1 tracking-tight">
-              Empreendimentos
+              Todos os empreendimentos
             </h1>
             <p className="text-text-soft mt-1">
               {properties.length === 0
@@ -143,7 +152,11 @@ export default function EmpreendimentosPage() {
         {/* Filters + map */}
         {properties.length > 0 && (
           <div className="mb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-8 space-y-3">
+            <div className="lg:col-span-4 min-w-0">
+              <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-4 space-y-3">
+                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-text-muted">
+                  Filtros
+                </p>
               {/* Search */}
               <div className="relative max-w-md">
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -212,15 +225,16 @@ export default function EmpreendimentosPage() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
 
             {/* Brazil map — click a UF to filter */}
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-8">
               <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-3">
                 <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-text-muted px-1 pt-1">
                   Filtrar por UF
                 </p>
-                <div className="h-[240px] lg:h-[260px]">
+                <div className="h-[240px] lg:h-[300px]">
                   <BrazilUfMap
                     selectedUf={stateFilter}
                     onSelectUf={setStateFilter}

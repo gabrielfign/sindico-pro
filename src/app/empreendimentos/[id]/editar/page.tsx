@@ -5,8 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AdminGuard from "@/components/AdminGuard";
 import Navbar from "@/components/Navbar";
-import Container from "@/components/ui/Container";
-import Eyebrow from "@/components/ui/Eyebrow";
 import PropertyForm, { type PropertyFormValues } from "@/components/PropertyForm";
 import {
   apiFetch,
@@ -15,7 +13,13 @@ import {
   isUnauthorized,
 } from "@/lib/authClient";
 
-function EditForm({ propertyId }: { propertyId: string }) {
+function EditForm({
+  propertyId,
+  onName,
+}: {
+  propertyId: string;
+  onName: (name: string) => void;
+}) {
   const router = useRouter();
   const [initial, setInitial] = useState<PropertyFormValues | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +41,7 @@ function EditForm({ propertyId }: { propertyId: string }) {
       })
       .then((data) => {
         if (data) {
+          if (data.name) onName(data.name);
           setInitial({
             name: data.name ?? "",
             address: data.address ?? "",
@@ -52,16 +57,10 @@ function EditForm({ propertyId }: { propertyId: string }) {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [propertyId, router]);
+  }, [propertyId, router, onName]);
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-6 space-y-4 animate-pulse">
-        <div className="h-10 bg-bg-soft rounded-xl" />
-        <div className="h-10 bg-bg-soft rounded-xl" />
-        <div className="h-10 bg-bg-soft rounded-xl" />
-      </div>
-    );
+    return <div className="animate-pulse h-64 bg-bg-soft rounded-2xl" />;
   }
 
   if (notFound || !initial) {
@@ -91,6 +90,7 @@ export default function EditarEmpreendimentoPage() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
+  const [name, setName] = useState("");
 
   useEffect(() => {
     if (!getSessionUser()) router.push("/login");
@@ -98,23 +98,39 @@ export default function EditarEmpreendimentoPage() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <Navbar />
+      {/* Cabeçalho NÃO fixo nesta página (como no original): rola junto. */}
+      <Navbar sticky={false} />
 
-      <Container as="main" className="py-6 md:py-8 max-w-2xl">
-        <div className="mb-6">
-          <Eyebrow tone="brand">Edição</Eyebrow>
-          <h1 className="text-2xl font-bold text-navy mt-1 tracking-tight">
-            Editar empreendimento
-          </h1>
-          <p className="text-text-soft mt-1">
-            Altere as informações do empreendimento. Só administradores podem editar.
-          </p>
-        </div>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <nav className="flex items-center gap-2 text-sm text-text-soft mb-6">
+          <Link
+            href="/dashboard"
+            className="hover:text-brand-600 transition-colors duration-300 ease-brand"
+          >
+            Início
+          </Link>
+          <span>/</span>
+          <Link
+            href={`/empreendimentos/${id}`}
+            className="hover:text-brand-600 transition-colors duration-300 ease-brand"
+          >
+            {name || "Empreendimento"}
+          </Link>
+          <span>/</span>
+          <span className="text-navy font-medium">Editar cadastro</span>
+        </nav>
+
+        <h1 className="text-2xl font-bold text-navy tracking-tight mb-1">
+          Editar empreendimento
+        </h1>
+        <p className="text-text-soft text-sm mb-6">
+          Atualize as informações cadastrais.
+        </p>
 
         <AdminGuard>
-          <EditForm propertyId={id} />
+          <EditForm propertyId={id} onName={setName} />
         </AdminGuard>
-      </Container>
+      </main>
     </div>
   );
 }

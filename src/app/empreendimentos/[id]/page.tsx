@@ -15,7 +15,8 @@ import ScoreDisplay from "@/components/ScoreDisplay";
 import StatusBadge from "@/components/StatusBadge";
 import type { DemandItem } from "@/components/DemandList";
 import { apiFetch, clearSession, getSessionUser, isUnauthorized } from "@/lib/authClient";
-import { aggregateEffort } from "@/lib/effort";
+import { aggregateEffort, logMonthKey } from "@/lib/effort";
+import { sortLogsByVisitDate } from "@/lib/activityLog";
 import { summarizeBoard, type BoardColumnId } from "@/lib/demand";
 
 interface AgendaItemRow {
@@ -85,6 +86,8 @@ export default function PropertyDetailPage() {
   const [favBusy, setFavBusy] = useState(false);
   const [focusColumn, setFocusColumn] = useState<BoardColumnId | null>(null);
   const [focusToken, setFocusToken] = useState(0);
+  const [monthFilter, setMonthFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const sessionRole = getSessionUser()?.currentOrgRole;
   const isAdmin = sessionRole === "OWNER" || sessionRole === "ADMIN";
@@ -125,6 +128,55 @@ export default function PropertyDetailPage() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }, []);
+
+  // Lista de meses disponíveis para o filtro do histórico (mais recente primeiro).
+  const availableMonths = useMemo(() => {
+    if (!property) return [] as { key: string; label: string }[];
+    const monthFormatter = new Intl.DateTimeFormat("pt-BR", {
+      month: "long",
+      year: "numeric",
+    });
+    const seen = new Map<string, string>();
+    for (const log of property.logs) {
+      const d = new Date(log.date);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = logMonthKey(log.date);
+      if (!seen.has(key)) {
+        const label = monthFormatter
+          .format(d)
+          .replace(/^./, (c) => c.toUpperCase());
+        seen.set(key, label);
+      }
+    }
+    return Array.from(seen.entries())
+      .map(([key, label]) => ({ key, label }))
+      .sort((a, b) => (a.key < b.key ? 1 : -1));
+  }, [property]);
+
+  // Histórico filtrado por mês e busca por título/resumo (como no original).
+  const filteredLogs = useMemo(() => {
+    if (!property) return [] as LogRow[];
+    const q = searchQuery.trim().toLowerCase();
+    return sortLogsByVisitDate(
+      property.logs.filter((log) => {
+        if (monthFilter !== "all" && logMonthKey(log.date) !== monthFilter) {
+          return false;
+        }
+        if (q) {
+          const hay = `${log.title || ""} ${log.summary || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+    );
+  }, [property, monthFilter, searchQuery]);
+
+  const isFiltering = monthFilter !== "all" || searchQuery.trim().length > 0;
+
+  const clearFilters = () => {
+    setMonthFilter("all");
+    setSearchQuery("");
+  };
 
   const focusBoardColumn = (col: BoardColumnId) => {
     setFocusColumn(col);
@@ -252,8 +304,12 @@ export default function PropertyDetailPage() {
       <Container as="main" className="py-6 md:py-8">
         {/* Breadcrumb */}
         <nav className="mb-4 text-sm text-text-soft">
-          <Link href="/empreendimentos" className="hover:text-brand-700 transition-colors">
-            Empreendimentos
+          <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
+            Início
+          </Link>
+          <span className="mx-2">›</span>
+          <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
+            Dashboard
           </Link>
           <span className="mx-2">›</span>
           <span className="text-navy font-medium">{property.name}</span>
@@ -352,12 +408,6 @@ export default function PropertyDetailPage() {
         {/* Atalhos de relatórios */}
         <div className="flex flex-wrap gap-2 mb-6">
           <Link
-            href={`/empreendimentos/${property.id}/novo-relatorio`}
-            className="inline-flex items-center gap-1.5 bg-brand-500 text-white text-sm font-medium px-3.5 py-2 rounded-xl hover:bg-brand-600 transition-all duration-300 ease-brand"
-          >
-            + Novo relatório
-          </Link>
-          <Link
             href={`/empreendimentos/${property.id}/resumo-mensal`}
             className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
           >
@@ -395,118 +445,185 @@ export default function PropertyDetailPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Info card + contacts */}
-          <div className="lg:col-span-4 space-y-4">
-            <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4">
-              <Eyebrow tone="brand">Informações</Eyebrow>
-              <dl className="mt-3 space-y-2 text-sm">
-                {property.area && <div><dt className="text-text-muted text-xs">Área</dt><dd className="text-navy font-medium">{property.area}</dd></div>}
-                {property.units && <div><dt className="text-text-muted text-xs">Unidades</dt><dd className="text-navy font-medium">{property.units}</dd></div>}
-                {property.since && <div><dt className="text-text-muted text-xs">Desde</dt><dd className="text-navy font-medium">{property.since}</dd></div>}
-                {property.description && <div><dt className="text-text-muted text-xs">Descrição</dt><dd className="text-text">{property.description}</dd></div>}
-                {property.sharePointFolderUrl && (
-                  <div>
-                    <dt className="text-text-muted text-xs">Pasta de arquivos</dt>
-                    <dd>
-                      <a
-                        href={property.sharePointFolderUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-medium text-brand-700 hover:underline break-all"
-                      >
-                        Abrir pasta de arquivos ↗
-                      </a>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </section>
+        {/* Esforço + visão das demandas */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch mb-10">
+          <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
+            <div className="mb-3">
+              <h2 className="text-sm font-bold text-navy">
+                Onde está indo o esforço
+              </h2>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <p className="text-[11px] text-text-soft min-w-0 truncate">
+                  {property.logs.length === 0
+                    ? "nenhum relatório ainda"
+                    : `${property.logs.length} ${property.logs.length === 1 ? "relatório" : "relatórios"}`}
+                </p>
+                <Link
+                  href={`/empreendimentos/${property.id}/resumo-mensal?month=${currentMonth}`}
+                  className="inline-flex items-center text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2 py-1 rounded-lg transition-all duration-300 ease-brand whitespace-nowrap"
+                >
+                  Ver relatório completo →
+                </Link>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0">
+              <EffortChart breakdown={effort} variant="compact" />
+            </div>
+          </section>
 
-            <PropertyContactsPanel propertyId={property.id} />
+          <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-navy">Visão das demandas</h2>
+                <p className="text-[11px] text-text-soft mt-0.5">
+                  Clique na coluna
+                </p>
+              </div>
+              <Link
+                href={`/empreendimentos/${property.id}/resumo-pendencias?month=${currentMonth}`}
+                className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1 rounded-lg transition-all duration-300 ease-brand"
+              >
+                Relatório de pendências
+              </Link>
+            </div>
+            <div className="flex-1 min-h-0">
+              <DemandStatusChart
+                summary={boardSummary}
+                onSelectColumn={focusBoardColumn}
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* Board de tarefas */}
+        <section id="demand-board" className="mb-10 scroll-mt-24">
+          <div className="mb-4">
+            <Eyebrow tone="brand">Operação</Eyebrow>
+            <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
+              Board de tarefas
+            </h2>
+            <p className="text-xs text-text-soft mt-0.5">
+              Arraste os cartões entre as colunas para atualizar o status
+            </p>
+          </div>
+          <DemandBoard
+            items={allDemands}
+            focusColumn={focusColumn}
+            focusNonce={focusToken}
+            onOpenSource={handleOpenSource}
+            onDemandChanged={handleDemandChanged}
+          />
+        </section>
+
+        {/* Relatórios da visita (histórico) */}
+        <section id="report-history" className="mb-10 scroll-mt-24">
+          <div className="flex items-end justify-between mb-4 flex-wrap gap-3">
+            <div>
+              <Eyebrow tone="brand">Histórico</Eyebrow>
+              <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
+                Relatórios da visita
+                <span className="text-sm font-semibold text-text-muted align-middle ml-2 tabular-nums">
+                  {property.logs.length}
+                </span>
+              </h2>
+              <p className="text-xs text-text-soft mt-0.5">
+                Cada relatório registra uma visita ou reunião e pode conter
+                várias demandas.
+              </p>
+            </div>
+            <Link
+              href={`/empreendimentos/${property.id}/novo-relatorio`}
+              className="inline-flex items-center gap-2 bg-brand-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-600 transition-all duration-300 ease-brand shadow-brand"
+            >
+              + Novo Relatório
+            </Link>
           </div>
 
-          {/* Recent logs */}
-          <div className="lg:col-span-8 space-y-4">
-            {/* Esforço + visão das demandas (como na origem) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-              <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
-                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <div>
-                    <Eyebrow tone="brand">Esforço</Eyebrow>
-                    <p className="text-xs text-text-soft mt-0.5">
-                      Distribuição por tema · {property.logs.length}{" "}
-                      {property.logs.length === 1 ? "relatório" : "relatórios"}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/empreendimentos/${property.id}/resumo-mensal?month=${currentMonth}`}
-                    className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1 rounded-lg transition-all duration-300 ease-brand"
-                  >
-                    Relatório de esforço
-                  </Link>
-                </div>
-                <div className="flex-1 min-h-0">
-                  <EffortChart breakdown={effort} variant="compact" />
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
-                <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                  <div>
-                    <Eyebrow tone="brand">Visão das demandas</Eyebrow>
-                    <p className="text-xs text-text-soft mt-0.5">
-                      Clique na coluna
-                    </p>
-                  </div>
-                  <Link
-                    href={`/empreendimentos/${property.id}/resumo-pendencias?month=${currentMonth}`}
-                    className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1 rounded-lg transition-all duration-300 ease-brand"
-                  >
-                    Relatório de pendências
-                  </Link>
-                </div>
-                <div className="flex-1 min-h-0">
-                  <DemandStatusChart
-                    summary={boardSummary}
-                    onSelectColumn={focusBoardColumn}
-                  />
-                </div>
-              </section>
+          {property.logs.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-bg-soft p-12 text-center shadow-card">
+              <p className="text-text-soft text-lg">
+                Nenhum relatório registrado ainda.
+              </p>
+              <Link
+                href={`/empreendimentos/${property.id}/novo-relatorio`}
+                className="inline-block mt-4 text-brand-600 font-medium text-sm hover:underline"
+              >
+                Criar primeiro relatório →
+              </Link>
             </div>
-
-            {/* Board de demandas */}
-            <section id="demand-board" className="scroll-mt-24">
-              <div className="mb-3">
-                <Eyebrow tone="brand">Operação</Eyebrow>
-                <h2 className="text-xl font-bold text-navy tracking-tight mt-1">
-                  Demandas
-                </h2>
+          ) : (
+            <>
+              {/* Filtros */}
+              <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-4 mb-4">
+                <div className="flex flex-col md:flex-row md:items-center gap-3">
+                  <div className="flex-1 relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                      </svg>
+                    </span>
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Buscar por título ou resumo..."
+                      className="w-full pl-9 pr-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand placeholder:text-text-muted"
+                    />
+                  </div>
+                  <div className="md:w-56">
+                    <select
+                      value={monthFilter}
+                      onChange={(e) => setMonthFilter(e.target.value)}
+                      className="w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand"
+                    >
+                      <option value="all">Todos os meses</option>
+                      {availableMonths.map((m) => (
+                        <option key={m.key} value={m.key}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {isFiltering && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="text-xs font-semibold text-text-soft hover:text-text px-3 py-2 rounded-lg hover:bg-bg-soft whitespace-nowrap transition-all duration-300 ease-brand"
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                </div>
+                {isFiltering && (
+                  <p className="mt-3 text-xs text-text-soft">
+                    Mostrando{" "}
+                    <span className="font-semibold text-text">
+                      {filteredLogs.length}
+                    </span>{" "}
+                    de {property.logs.length} relatórios
+                  </p>
+                )}
               </div>
-              <DemandBoard
-                items={allDemands}
-                focusColumn={focusColumn}
-                focusNonce={focusToken}
-                onOpenSource={handleOpenSource}
-                onDemandChanged={handleDemandChanged}
-              />
-            </section>
 
-            <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4">
-              <div className="flex items-center justify-between">
-                <Eyebrow tone="brand">Últimos relatórios</Eyebrow>
-              </div>
-
-              {property.logs.length === 0 ? (
-                <p className="mt-4 text-sm text-text-soft italic">
-                  Nenhum relatório registrado ainda.
-                </p>
+              {filteredLogs.length === 0 && isFiltering ? (
+                <div className="bg-white rounded-2xl border border-bg-soft p-12 text-center shadow-card">
+                  <p className="text-text-soft text-sm">
+                    Nenhum relatório corresponde aos filtros.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="mt-3 text-sm text-brand-600 font-medium hover:underline"
+                  >
+                    Limpar filtros
+                  </button>
+                </div>
               ) : (
-                <ul className="mt-3 space-y-1.5">
-                  {property.logs.slice(0, 10).map((log) => (
+                <ul className="space-y-1.5">
+                  {filteredLogs.map((log) => (
                     <li
                       key={log.id}
-                      className="flex items-center gap-3 rounded-lg border border-bg-soft px-3 py-2.5"
+                      className="flex items-center gap-3 rounded-lg border border-bg-soft bg-white px-3 py-2.5"
                     >
                       <ScoreDisplay score={log.score} size="sm" />
                       <div className="min-w-0 flex-1">
@@ -531,9 +648,53 @@ export default function PropertyDetailPage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </>
+          )}
+        </section>
+
+        {/* Informações */}
+        <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 md:p-5 mb-10">
+          <Eyebrow tone="brand">Detalhes</Eyebrow>
+          <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
+            Informações
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div>
+              <h3 className="text-sm font-bold text-navy">Localização</h3>
+              <dl className="mt-2 space-y-2 text-sm">
+                {property.address && <div><dt className="text-text-muted text-xs">Endereço</dt><dd className="text-navy font-medium">{property.address}</dd></div>}
+                {property.state && <div><dt className="text-text-muted text-xs">Estado</dt><dd className="text-navy font-medium">{property.state}</dd></div>}
+              </dl>
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-navy">Operacional</h3>
+              <dl className="mt-2 space-y-2 text-sm">
+                {property.area && <div><dt className="text-text-muted text-xs">Área</dt><dd className="text-navy font-medium">{property.area}</dd></div>}
+                {property.units && <div><dt className="text-text-muted text-xs">Unidades</dt><dd className="text-navy font-medium">{property.units}</dd></div>}
+                {property.since && <div><dt className="text-text-muted text-xs">Desde</dt><dd className="text-navy font-medium">{property.since}</dd></div>}
+                {property.description && <div><dt className="text-text-muted text-xs">Descrição</dt><dd className="text-text">{property.description}</dd></div>}
+                {property.sharePointFolderUrl && (
+                  <div>
+                    <dt className="text-text-muted text-xs">Pasta de arquivos</dt>
+                    <dd>
+                      <a
+                        href={property.sharePointFolderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-medium text-brand-700 hover:underline break-all"
+                      >
+                        Abrir pasta de arquivos ↗
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* Contatos — por último */}
+        <PropertyContactsPanel propertyId={property.id} />
       </Container>
 
       <ConfirmDialog

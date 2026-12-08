@@ -4,7 +4,6 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import Container from "@/components/ui/Container";
 import Eyebrow from "@/components/ui/Eyebrow";
 import BrDateInput from "@/components/BrDateInput";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -20,7 +19,6 @@ import {
   DOC_VALIDITY_CONFIG,
   getDocValidityStatus,
   normalizeDocKind,
-  summarizeDocsValidity,
   type DocKind,
   type DocValidityStatus,
 } from "@/lib/propertyDocuments";
@@ -48,11 +46,14 @@ interface StorageFileItem {
 
 type ValidityFilter = "all" | "VALID" | "DUE_SOON" | "EXPIRED";
 
-const VALIDITY_TABS: Array<{ id: ValidityFilter; label: string }> = [
-  { id: "all", label: "Todos" },
-  { id: "VALID", label: "Vigentes" },
-  { id: "DUE_SOON", label: "A vencer" },
-  { id: "EXPIRED", label: "Vencidos" },
+type TypeFilter = "all" | DocKind;
+
+type SortId = "recent" | "oldest" | "title";
+
+const SORT_OPTIONS: Array<{ id: SortId; label: string }> = [
+  { id: "recent", label: "Mais recentes" },
+  { id: "oldest", label: "Mais antigos" },
+  { id: "title", label: "Título (A–Z)" },
 ];
 
 function formatSize(size: number | null): string {
@@ -98,6 +99,8 @@ export default function PropertyDocumentsPage() {
     parseValidityParam(searchParams.get("validity"))
   );
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [sort, setSort] = useState<SortId>("recent");
 
   const [showForm, setShowForm] = useState(false);
   const [kind, setKind] = useState<DocKind>(tab);
@@ -156,14 +159,15 @@ export default function PropertyDocumentsPage() {
     [docs, tab]
   );
 
-  const validityCounts = useMemo(() => {
-    const c = summarizeDocsValidity(tabItems);
-    return { total: tabItems.length, ...c };
-  }, [tabItems]);
-
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return tabItems.filter((d) => {
+    // A aba governa o tipo, salvo quando o filtro "tipo" escolhe um tipo
+    // específico (nesse caso a aba é sincronizada junto).
+    const base =
+      typeFilter === "all"
+        ? tabItems
+        : docs.filter((d) => normalizeDocKind(d.kind) === typeFilter);
+    const filtered = base.filter((d) => {
       if (validityFilter !== "all") {
         const status: DocValidityStatus = getDocValidityStatus(d.validUntil);
         if (status !== validityFilter) return false;
@@ -175,12 +179,38 @@ export default function PropertyDocumentsPage() {
         (d.notes || "").toLowerCase().includes(q)
       );
     });
-  }, [tabItems, validityFilter, search]);
+    const sorted = [...filtered];
+    if (sort === "oldest") {
+      sorted.sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    } else if (sort === "title") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+    } else {
+      sorted.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    }
+    return sorted;
+  }, [docs, tabItems, typeFilter, validityFilter, search, sort]);
 
-  const countsByValidity = useMemo(() => {
-    const c = validityCounts;
-    return { all: c.total, VALID: c.valid, DUE_SOON: c.dueSoon, EXPIRED: c.expired };
-  }, [validityCounts]);
+  const contractsCount = useMemo(
+    () => docs.filter((d) => normalizeDocKind(d.kind) === "contract").length,
+    [docs]
+  );
+  const documentsCount = useMemo(
+    () => docs.filter((d) => normalizeDocKind(d.kind) === "document").length,
+    [docs]
+  );
+
+  const clearFilters = () => {
+    setSearch("");
+    setTypeFilter("all");
+    setValidityFilter("all");
+    setSort("recent");
+  };
 
   const resetForm = () => {
     setTitle("");
@@ -306,12 +336,12 @@ export default function PropertyDocumentsPage() {
     return (
       <div className="min-h-screen bg-bg">
         <Navbar />
-        <Container as="main" className="py-8">
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-bg-soft rounded w-1/3" />
             <div className="h-40 bg-bg-soft rounded-2xl" />
           </div>
-        </Container>
+        </main>
       </div>
     );
   }
@@ -319,7 +349,7 @@ export default function PropertyDocumentsPage() {
   return (
     <div className="min-h-screen bg-bg">
       <Navbar />
-      <Container as="main" className="py-6 md:py-8">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
         <nav className="flex items-center gap-2 text-sm text-text-soft mb-6">
           <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
             Dashboard
@@ -339,19 +369,34 @@ export default function PropertyDocumentsPage() {
           <div>
             <Eyebrow tone="brand">Empreendimento</Eyebrow>
             <h1 className="text-2xl font-bold text-navy tracking-tight mt-1">
-              Documentos &amp; contratos
+              Documentos
             </h1>
-            <p className="text-sm text-text-soft mt-1">
-              Contratos e documentos do empreendimento, com controle de
-              validade.
-            </p>
           </div>
           <button
             type="button"
             onClick={() => (showForm ? resetForm() : openForm())}
             className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-brand hover:-translate-y-0.5 transition-all duration-300 ease-brand"
           >
-            {showForm ? "Cancelar" : "Adicionar"}
+            {showForm ? "Cancelar" : "Enviar documento"}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap mb-5 text-sm">
+          <p className="text-text-soft">
+            {contractsCount}{" "}
+            {contractsCount === 1 ? "contrato" : "contratos"} ·{" "}
+            {documentsCount}{" "}
+            {documentsCount === 1 ? "documento" : "documentos"}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("document");
+              setTypeFilter("document");
+            }}
+            className="text-sm font-semibold text-brand-700 hover:underline"
+          >
+            Ver documentos ({documentsCount})
           </button>
         </div>
 
@@ -435,6 +480,32 @@ export default function PropertyDocumentsPage() {
             </p>
           )}
         </section>
+
+        {/* Abas */}
+        <div className="flex items-center gap-1 p-1 bg-bg-soft rounded-xl mb-5 w-full sm:w-auto">
+          <TabButton
+            active={tab === "contract"}
+            onClick={() => {
+              setTab("contract");
+              setKind("contract");
+              setTypeFilter("contract");
+              setValidityFilter("all");
+            }}
+            label="Contratos"
+            count={contractsCount}
+          />
+          <TabButton
+            active={tab === "document"}
+            onClick={() => {
+              setTab("document");
+              setKind("document");
+              setTypeFilter("document");
+              setValidityFilter("all");
+            }}
+            label="Documentos"
+            count={documentsCount}
+          />
+        </div>
 
         {showForm && (
           <form
@@ -538,112 +609,162 @@ export default function PropertyDocumentsPage() {
           </form>
         )}
 
-        {/* Abas por tipo */}
-        <div className="flex gap-2 mb-4">
-          {(["contract", "document"] as DocKind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                setTab(k);
-                setKind(k);
-              }}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 ease-brand ${
-                tab === k
-                  ? "bg-brand-500 text-white shadow-brand"
-                  : "bg-white border border-bg-soft text-text-soft hover:border-brand-300"
-              }`}
-            >
-              {DOC_KIND_LABEL[k]} (
-              {docs.filter((d) => normalizeDocKind(d.kind) === k).length})
-            </button>
-          ))}
-        </div>
-
-        {/* Filtros por validade + busca */}
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          {VALIDITY_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setValidityFilter(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 ease-brand ${
-                validityFilter === t.id
-                  ? "bg-navy text-white"
-                  : "bg-white border border-bg-soft text-text-soft hover:border-brand-300"
-              }`}
-            >
-              {t.label} ({countsByValidity[t.id]})
-            </button>
-          ))}
+        {/* Filtros */}
+        <div className="flex flex-wrap items-center gap-2 mb-6">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por título, arquivo ou nota…"
-            className="flex-1 min-w-52 px-3 py-1.5 border border-bg-soft rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 bg-white"
+            className="flex-1 min-w-52 px-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 bg-white"
           />
+          <select
+            value={typeFilter}
+            onChange={(e) => {
+              const v = e.target.value as TypeFilter;
+              setTypeFilter(v);
+              if (v !== "all") {
+                setTab(v);
+                setKind(v);
+              }
+            }}
+            aria-label="Filtrar por tipo"
+            className="px-3 py-2.5 border border-bg-soft rounded-xl text-sm text-text-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 bg-white"
+          >
+            <option value="all">Filtrar por tipo: Todos os tipos</option>
+            <option value="contract">Filtrar por tipo: Contratos</option>
+            <option value="document">Filtrar por tipo: Documentos</option>
+          </select>
+          <select
+            value={validityFilter}
+            onChange={(e) =>
+              setValidityFilter(e.target.value as ValidityFilter)
+            }
+            aria-label="Filtrar por data"
+            className="px-3 py-2.5 border border-bg-soft rounded-xl text-sm text-text-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 bg-white"
+          >
+            <option value="all">Filtrar por data: Todas as datas</option>
+            <option value="VALID">Filtrar por data: Vigentes</option>
+            <option value="DUE_SOON">Filtrar por data: A vencer</option>
+            <option value="EXPIRED">Filtrar por data: Vencidos</option>
+          </select>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortId)}
+            aria-label="Ordenar por"
+            className="px-3 py-2.5 border border-bg-soft rounded-xl text-sm text-text-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 bg-white"
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                Ordenar por: {o.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="px-3 py-2.5 text-sm font-medium text-text-soft hover:text-navy"
+          >
+            Limpar filtros
+          </button>
         </div>
 
         {visible.length === 0 ? (
           <div className="rounded-2xl border border-bg-soft bg-white shadow-card p-6 text-center">
             <p className="text-sm text-text-soft italic">
               Nenhum {DOC_KIND_LABEL[tab].toLowerCase()} encontrado
-              {validityFilter !== "all" || search
+              {validityFilter !== "all" ||
+              search ||
+              typeFilter !== "all" ||
+              sort !== "recent"
                 ? " com estes filtros."
                 : " ainda."}
             </p>
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {visible.map((doc) => {
               const status = getDocValidityStatus(doc.validUntil);
               const cfg = DOC_VALIDITY_CONFIG[status];
+              const kind = normalizeDocKind(doc.kind);
               return (
                 <li
                   key={doc.id}
-                  className="rounded-2xl border border-bg-soft bg-white shadow-card px-4 py-3 flex items-center gap-3"
+                  className="bg-white border border-bg-soft rounded-2xl shadow-card p-4 md:p-5 hover:border-brand-200/60 transition-all duration-300 ease-brand"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-navy truncate">
-                      {doc.title}
-                    </p>
-                    <p className="text-xs text-text-soft mt-0.5">
-                      {doc.fileName} · enviado por {doc.uploadedBy.name}
-                      {doc.notes ? ` · ${doc.notes}` : ""}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded-full ${cfg.bgClass} ${cfg.textClass}`}
-                  >
-                    {cfg.label}
-                    {doc.validUntil
-                      ? ` · ${formatDateBR(doc.validUntil)}`
-                      : ""}
-                  </span>
-                  <a
-                    href={doc.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download={doc.fileName}
-                    className="shrink-0 text-xs font-semibold text-brand-700 hover:text-brand-800"
-                  >
-                    Baixar
-                  </a>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(doc)}
-                      className="shrink-0 text-xs font-semibold text-critical hover:underline"
+                  <div className="flex items-start gap-4">
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-bg-soft text-graphite"
+                      aria-hidden
                     >
-                      Excluir
-                    </button>
-                  )}
+                      <FileIcon
+                        kind={doc.fileType === "image" ? "image" : "doc"}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-text">
+                          {doc.title}
+                        </h3>
+                        <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-bg-soft text-text-muted">
+                          {DOC_KIND_LABEL[kind]}
+                        </span>
+                        {status !== "NONE" && (
+                          <span
+                            className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full ${cfg.bgClass} ${cfg.textClass}`}
+                          >
+                            {cfg.label}
+                          </span>
+                        )}
+                      </div>
+                      {doc.notes && (
+                        <p className="text-xs text-text-soft mt-1 line-clamp-2">
+                          {doc.notes}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-text-muted">
+                        {doc.validUntil ? (
+                          <span className={`font-semibold ${cfg.textClass}`}>
+                            Validade {formatDateBR(doc.validUntil)}
+                          </span>
+                        ) : (
+                          <span>Sem data de validade</span>
+                        )}
+                        <span>·</span>
+                        <span className="truncate">{doc.fileName}</span>
+                        <span>·</span>
+                        <span>
+                          por {doc.uploadedBy.name.split(" ")[0]} ·{" "}
+                          {formatDateBR(doc.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <a
+                        href={doc.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={doc.fileName}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-3 py-1.5 rounded-lg transition-all duration-200 ease-out"
+                      >
+                        Baixar
+                      </a>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(doc)}
+                          className="text-xs font-semibold text-text-muted hover:text-critical px-2 py-1.5"
+                        >
+                          Excluir
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
-      </Container>
+      </main>
 
       <ConfirmDialog
         open={pendingDelete !== null}
@@ -666,5 +787,53 @@ export default function PropertyDocumentsPage() {
         }}
       />
     </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  label,
+  count,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  count: number;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ease-out ${
+        active
+          ? "bg-white shadow-card text-navy"
+          : "text-text-soft hover:text-graphite"
+      }`}
+    >
+      {label}
+      <span
+        className={`text-[11px] tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
+          active ? "bg-brand-100 text-brand-700" : "bg-white/80 text-text-muted"
+        }`}
+      >
+        {count}
+      </span>
+    </button>
+  );
+}
+
+function FileIcon({ kind }: { kind: "doc" | "image" }) {
+  if (kind === "image") {
+    return (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+    </svg>
   );
 }

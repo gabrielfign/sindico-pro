@@ -827,6 +827,26 @@ function NewReportPageContent() {
     return Object.keys(selectedItems).filter((k) => k.startsWith(`${groupName}::`)).length;
   };
 
+  /** Totais do cartão "Itens da visita" (texto de contagem do levantamento). */
+  const totalAgendaItems = Object.values(AGENDA_GROUPS).reduce(
+    (n, cats) => n + cats.length,
+    0
+  );
+  const selectedAgendaCount = Object.keys(selectedItems).filter(
+    (k) => selectedItems[k]
+  ).length;
+
+  /** Entregáveis = itens marcados no checklist (sem a chave de reunião). */
+  const deliverables = Object.keys(selectedItems)
+    .filter((key) => selectedItems[key] && key !== REUNIAO_CHECKLIST_KEY)
+    .map((key) => {
+      const [groupName, category] = key.split("::");
+      return { key, groupName, category };
+    });
+  const deliverablesWithDue = deliverables.filter(
+    (d) => !!itemDueDates[d.key]
+  ).length;
+
   const totalDeadlines =
     Object.keys(itemDueDates).filter(
       (k) => selectedItems[k] && k !== REUNIAO_CHECKLIST_KEY
@@ -1037,7 +1057,7 @@ function NewReportPageContent() {
                 ? "Ver relatório"
                 : isEdit
                   ? "Relatório"
-                  : "Novo Relatório"}
+                  : "Novo relatório de visita"}
             </span>
           </nav>
           {canExportVisit && (
@@ -1210,14 +1230,14 @@ function NewReportPageContent() {
               ? "Relatório"
               : isEdit
                 ? "Relatório"
-                : "Novo Relatório"}
+                : "Novo relatório de visita"}
           </h1>
           <p className="text-gray-500 text-sm mb-8">
             {isViewOnly
               ? "Somente leitura. Conclua ou reagende demandas abaixo — o conteúdo do relatório não é editável por aqui."
               : isEdit
                 ? "Edite o registro, acompanhe o esforço e conclua demandas com justificativa."
-                : `Registre a ata de vistoria para ${propertyName || "esta propriedade"}`}
+                : "Registre as informações da visita realizada no empreendimento."}
           </p>
 
           {!editActivityId && draftBanner && (
@@ -1324,16 +1344,92 @@ function NewReportPageContent() {
                   : ""
               }`}
             >
-            {/* ───── Checklist unificado (vistoria + reunião em Gestão) ───── */}
-            <div className="space-y-3">
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Itens da visita
-              </label>
-              <p className="text-xs text-gray-400 mb-3">
+            {/* ───── Cartão: Informações da visita ───── */}
+            <div className="rounded-2xl border border-gray-200 p-5 space-y-5">
+              <h2 className="text-sm font-semibold text-gray-700">
+                Informações da visita
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Data da Vistoria
+                  </label>
+                  <BrDateInput
+                    value={visitDate}
+                    onChange={setVisitDate}
+                    required
+                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Título{" "}
+                  <span className="text-xs font-normal text-gray-400">
+                    (usado no filtro de relatórios)
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={120}
+                  placeholder='Ex.: "Vistoria mensal — Outubro" ou "Assembleia ordinária"'
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all placeholder:text-gray-400"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Observações gerais
+                </label>
+                <textarea
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  rows={4}
+                  required
+                  placeholder="Descreva a situação geral do empreendimento..."
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all placeholder:text-gray-400 resize-none"
+                />
+              </div>
+            </div>
+
+            {/* ───── Cartão: Itens da visita ───── */}
+            <div className="rounded-2xl border border-gray-200 p-5 space-y-4">
+              <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                <h2 className="text-sm font-semibold text-gray-700">
+                  Itens da visita
+                </h2>
+                <p className="text-xs text-gray-400">
+                  {selectedAgendaCount}/{totalAgendaItems} itens selecionados
+                </p>
+              </div>
+              <p className="text-xs text-gray-400">
                 Marque o que foi vistoriado ou registrado. Em{" "}
                 <strong>Gestão → Reunião</strong>, escolha o subtipo e as ações.
                 Defina prazo se ficar pendente — inclusive datas passadas (vencidas).
               </p>
+
+              {/* Abas em pílulas por categoria (ativa destacada) */}
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(AGENDA_GROUPS).map(([groupName, categories]) => {
+                  const isOpen = expandedGroups[groupName] ?? false;
+                  return (
+                    <button
+                      key={groupName}
+                      type="button"
+                      onClick={() => toggleGroup(groupName)}
+                      aria-pressed={isOpen}
+                      className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                        isOpen
+                          ? "bg-brand-600 border-brand-600 text-white"
+                          : "bg-white border-gray-200 text-gray-600 hover:border-brand-300 hover:text-brand-700"
+                      }`}
+                    >
+                      {groupName} ({categories.length})
+                    </button>
+                  );
+                })}
+              </div>
 
               {Object.entries(AGENDA_GROUPS).map(([groupName, categories]) => {
                 const count = groupItemCount(groupName);
@@ -1350,28 +1446,28 @@ function NewReportPageContent() {
                       className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
                     >
                       <div className="flex items-center gap-2">
-                        <svg
-                          className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? "rotate-90" : ""}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 5l7 7-7 7"
-                          />
-                        </svg>
                         <span className="text-sm font-semibold text-gray-700">
                           {groupName}
                         </span>
+                        {count > 0 && (
+                          <span className="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-medium">
+                            {count} selecionado{count > 1 ? "s" : ""}
+                          </span>
+                        )}
                       </div>
-                      {count > 0 && (
-                        <span className="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-medium">
-                          {count} selecionado{count > 1 ? "s" : ""}
-                        </span>
-                      )}
+                      <svg
+                        className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
                     </button>
 
                     {isOpen && (
@@ -1531,50 +1627,51 @@ function NewReportPageContent() {
               })}
             </div>
 
-            {/* Título */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Título{" "}
-                <span className="text-xs font-normal text-gray-400">
-                  (usado no filtro de relatórios)
+            {/* ───── Cartão: Entregáveis e próximos passos ───── */}
+            <div className="rounded-2xl border border-gray-200 p-5 space-y-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h2 className="text-sm font-semibold text-gray-700">
+                  Entregáveis e próximos passos
+                </h2>
+                <span className="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-medium">
+                  {deliverablesWithDue} de {deliverables.length}
                 </span>
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={120}
-                placeholder='Ex.: "Vistoria mensal — Outubro" ou "Assembleia ordinária"'
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all placeholder:text-gray-400"
-              />
-            </div>
-
-            {/* Summary */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Resumo
-              </label>
-              <textarea
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                rows={4}
-                required
-                placeholder="Descreva a situação geral do empreendimento..."
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all placeholder:text-gray-400 resize-none"
-              />
-            </div>
-
-            {/* Data da Vistoria */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Data da Vistoria
-              </label>
-              <BrDateInput
-                value={visitDate}
-                onChange={setVisitDate}
-                required
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all"
-              />
+              </div>
+              {deliverables.length === 0 ? (
+                <p className="text-xs text-gray-400">
+                  Nenhum entregável ainda — marque itens da visita acima e
+                  defina um prazo para cada pendência.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {deliverables.map(({ key, groupName, category }) => (
+                    <li
+                      key={key}
+                      className="flex items-center gap-3 py-1.5"
+                    >
+                      <input
+                        type="checkbox"
+                        checked
+                        onChange={() => toggleItem(groupName, category)}
+                        aria-label={category}
+                        className="w-4 h-4 shrink-0 rounded border-gray-300 text-brand-500 focus:ring-brand-500/20"
+                      />
+                      <span className="flex-1 min-w-0 text-sm text-gray-700 truncate">
+                        {category}
+                        <span className="ml-1.5 text-xs text-gray-400">
+                          · {groupName}
+                        </span>
+                      </span>
+                      <BrDateInput
+                        value={itemDueDates[key] || ""}
+                        onChange={(value) => setItemDueDate(key, value)}
+                        aria-label={`Prazo de ${category}`}
+                        className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 w-[9.5rem] shrink-0"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Anexos (Imagens e Vídeos) */}

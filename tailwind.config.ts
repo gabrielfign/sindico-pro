@@ -31,6 +31,7 @@ const config: Config = {
         "bg-soft": "#F2F4F0",
         text: "#1A2332",
         "text-soft": "#4A5568",
+        "text-muted": "#94A3B8",
         good: "#22c55e",
         attention: "#eab308",
         critical: "#ef4444",

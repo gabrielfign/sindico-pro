@@ -231,7 +231,8 @@ export default function SupervisionPage() {
   return (
     <div className="min-h-screen bg-bg">
       <div className="no-print">
-        <Navbar />
+        {/* Cabeçalho NÃO fixo nesta página (como no original): rola junto. */}
+        <Navbar sticky={false} />
       </div>
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 print-sheet">
         <div className="no-print mb-6">

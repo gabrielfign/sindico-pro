@@ -1,8 +1,15 @@
 "use client";
 
 import type {
+  ConsumptionSection,
+  FinancialSummary,
+  InvestmentsSection,
+  KPIStats,
+  MaintenanceSection,
   ManagementReportData,
+  OverviewInfo,
   Recommendation,
+  UtilitySeries,
 } from "@/lib/managementReport";
 import BrandMark from "@/components/BrandMark";
 
@@ -58,6 +65,57 @@ function parseMonthLabel(monthLabel: string): {
   return { year, monthShort: monthName.slice(0, 3) };
 }
 
+/**
+ * Fallbacks para seções ausentes no dado salvo. A origem quebrava aqui
+ * (TypeError em `kpis.occupancyRate` quando `kpis` chegava
+ * indefinido); aqui o layout pretendido é renderizado com zeros/estado
+ * vazio em vez de quebrar.
+ */
+const EMPTY_KPIS: KPIStats = {
+  occupancyRate: 0,
+  activeCompanies: 0,
+  dailyFixedPop: 0,
+  dailyVisitors: 0,
+  leasableAreaM2: 0,
+  ordinaryBalanceBRL: 0,
+  waterConsumptionM3: 0,
+  waterSavingsPctYoY: 0,
+};
+const EMPTY_OVERVIEW: OverviewInfo = {
+  location: "—",
+  floors: "—",
+  leasableArea: "—",
+  heliport: "—",
+  certification: "—",
+  garage: "—",
+};
+const EMPTY_FINANCIAL: FinancialSummary = {
+  realizedBRL: "—",
+  deviationPct: "—",
+  accumulatedSavingsBRL: "—",
+  defaultsNote: "—",
+  observations: "",
+};
+const EMPTY_UTILITY: UtilitySeries = {
+  previous: 0,
+  current: 0,
+  changePct: 0,
+};
+const EMPTY_INVESTMENTS: InvestmentsSection = {
+  completed: [],
+  inProgress: [],
+  totalInvestedBRL: "—",
+};
+const EMPTY_CONSUMPTION: ConsumptionSection = {
+  water: EMPTY_UTILITY,
+  energy: EMPTY_UTILITY,
+  source: "—",
+};
+const EMPTY_MAINTENANCE: MaintenanceSection = {
+  executed: [],
+  scheduled2026: [],
+};
+
 export default function ManagementReportView({
   data,
   monthLabel,
@@ -66,6 +124,16 @@ export default function ManagementReportView({
 }: Props) {
   const isPrint = variant === "print";
   const { year, monthShort } = parseMonthLabel(monthLabel);
+  /** Seções com fallback — nunca quebra com dado parcial/ausente. */
+  const kpis = data?.kpis ?? EMPTY_KPIS;
+  const overview = data?.overview ?? EMPTY_OVERVIEW;
+  const financial = data?.financial ?? EMPTY_FINANCIAL;
+  const tenants = data?.tenants ?? [];
+  const investments = data?.investments ?? EMPTY_INVESTMENTS;
+  const consumption = data?.consumption ?? EMPTY_CONSUMPTION;
+  const maintenance = data?.maintenance ?? EMPTY_MAINTENANCE;
+  const recommendations = data?.recommendations ?? [];
+  const hasKpis = !!data?.kpis;
   const sectionCard = isPrint
     ? "bg-white border border-gray-200 rounded-xl p-5 break-inside-avoid"
     : "bg-white border border-gray-100 rounded-2xl p-6 shadow-sm";
@@ -77,7 +145,7 @@ export default function ManagementReportView({
     <div className={`space-y-6 ${isPrint ? "text-[13px]" : ""}`}>
       {/* Header banner */}
       <section
-        className={`relative overflow-hidden rounded-2xl bg-brand-600 text-white ${
+        className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-500 to-brand-700 text-white ${
           isPrint ? "p-6" : "p-8"
         } break-inside-avoid`}
         style={{
@@ -85,6 +153,10 @@ export default function ManagementReportView({
           WebkitPrintColorAdjust: "exact",
         }}
       >
+        <div className="absolute inset-0 opacity-10 pointer-events-none">
+          <div className="absolute -top-12 -right-12 w-56 h-56 rounded-full bg-white/30 blur-3xl" />
+          <div className="absolute -bottom-16 -left-10 w-64 h-64 rounded-full bg-white/20 blur-3xl" />
+        </div>
         <div className="relative flex items-start gap-4">
           <BrandMark
             className={`shrink-0 shadow-lg ${isPrint ? "w-12 h-12" : "w-14 h-14"}`}
@@ -112,41 +184,48 @@ export default function ManagementReportView({
           </div>
         </div>
 
+        {!hasKpis && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+            Indicadores do mês ainda não preenchidos — os valores abaixo
+            estão zerados.
+          </p>
+        )}
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <KPI
             title="Taxa de Ocupação"
-            value={`${data.kpis.occupancyRate.toFixed(1).replace(".", ",")}%`}
+            value={`${kpis.occupancyRate.toFixed(1).replace(".", ",")}%`}
             tone="good"
           />
           <KPI
             title="Empresas Ativas"
-            value={fmtInt(data.kpis.activeCompanies)}
+            value={fmtInt(kpis.activeCompanies)}
           />
           <KPI
             title="Pop. Fixa / Dia"
-            value={fmtInt(data.kpis.dailyFixedPop)}
+            value={fmtInt(kpis.dailyFixedPop)}
           />
           <KPI
             title="Visitantes / Dia"
-            value={fmtInt(data.kpis.dailyVisitors)}
+            value={fmtInt(kpis.dailyVisitors)}
           />
           <KPI
             title="m² Locáveis"
-            value={fmtInt(data.kpis.leasableAreaM2)}
+            value={fmtInt(kpis.leasableAreaM2)}
           />
           <KPI
             title="Saldo Conta Ordinária"
-            value={fmtBRLShort(data.kpis.ordinaryBalanceBRL)}
+            value={fmtBRLShort(kpis.ordinaryBalanceBRL)}
             tone="good"
           />
           <KPI
             title="Água Consumida"
-            value={`${fmtInt(data.kpis.waterConsumptionM3)} m³`}
+            value={`${fmtInt(kpis.waterConsumptionM3)} m³`}
           />
           <KPI
             title="Econ. Água (YoY)"
-            value={fmtPct(data.kpis.waterSavingsPctYoY)}
-            tone={data.kpis.waterSavingsPctYoY < 0 ? "good" : "warn"}
+            value={fmtPct(kpis.waterSavingsPctYoY)}
+            tone={kpis.waterSavingsPctYoY < 0 ? "good" : "warn"}
           />
         </div>
       </section>
@@ -159,12 +238,12 @@ export default function ManagementReportView({
             {propertyName}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <InfoRow label="Localização" value={data.overview.location} />
-            <InfoRow label="Andares" value={data.overview.floors} />
-            <InfoRow label="Área Locável" value={data.overview.leasableArea} />
-            <InfoRow label="Heliponto" value={data.overview.heliport} />
-            <InfoRow label="Certificação" value={data.overview.certification} />
-            <InfoRow label="Garagem" value={data.overview.garage} />
+            <InfoRow label="Localização" value={overview.location} />
+            <InfoRow label="Andares" value={overview.floors} />
+            <InfoRow label="Área Locável" value={overview.leasableArea} />
+            <InfoRow label="Heliponto" value={overview.heliport} />
+            <InfoRow label="Certificação" value={overview.certification} />
+            <InfoRow label="Garagem" value={overview.garage} />
           </div>
         </section>
 
@@ -177,26 +256,26 @@ export default function ManagementReportView({
           <div className="space-y-3">
             <StatLine
               label="Realizado"
-              value={data.financial.realizedBRL}
+              value={financial.realizedBRL}
               tone="neutral"
             />
             <StatLine
               label="Desvio vs Previsto"
-              value={data.financial.deviationPct}
+              value={financial.deviationPct}
               tone="good"
             />
             <StatLine
               label={`Economia Acum. ${year}`}
-              value={data.financial.accumulatedSavingsBRL}
+              value={financial.accumulatedSavingsBRL}
               tone="good"
             />
           </div>
           <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-[12px] text-amber-900">
             <p className="font-semibold mb-1">Inadimplência</p>
-            <p>{data.financial.defaultsNote}</p>
+            <p>{financial.defaultsNote}</p>
           </div>
           <p className="text-xs text-gray-500 mt-3">
-            {data.financial.observations}
+            {financial.observations}
           </p>
         </section>
       </div>
@@ -208,7 +287,12 @@ export default function ManagementReportView({
           Distribuição por andar
         </h2>
         <div className="overflow-hidden rounded-xl border border-gray-100">
-          {data.tenants.map((t, i) => (
+          {tenants.length === 0 ? (
+            <p className="text-sm text-gray-400 px-4 py-3">
+              Nenhum locatário registrado.
+            </p>
+          ) : (
+            tenants.map((t, i) => (
             <div
               key={`${t.floor}-${i}`}
               className={`flex items-center gap-4 px-4 py-2.5 ${
@@ -220,7 +304,8 @@ export default function ManagementReportView({
               </span>
               <span className="text-sm text-gray-800">{t.names}</span>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
@@ -238,7 +323,7 @@ export default function ManagementReportView({
               Total Investido ({year})
             </p>
             <p className="text-2xl font-bold text-brand-600">
-              {data.investments.totalInvestedBRL}
+              {investments.totalInvestedBRL}
             </p>
           </div>
         </div>
@@ -249,7 +334,12 @@ export default function ManagementReportView({
               Concluídos em {year}
             </p>
             <ul className="space-y-2">
-              {data.investments.completed.map((item, i) => (
+              {investments.completed.length === 0 ? (
+                <li className="text-sm text-gray-400">
+                  Nenhum item registrado.
+                </li>
+              ) : (
+                investments.completed.map((item, i) => (
                 <li
                   key={i}
                   className="flex items-center justify-between gap-3 text-sm"
@@ -262,7 +352,8 @@ export default function ManagementReportView({
                     {item.value}
                   </span>
                 </li>
-              ))}
+                ))
+              )}
             </ul>
           </div>
 
@@ -271,7 +362,12 @@ export default function ManagementReportView({
               Em andamento
             </p>
             <ul className="space-y-2">
-              {data.investments.inProgress.map((item, i) => (
+              {investments.inProgress.length === 0 ? (
+                <li className="text-sm text-gray-400">
+                  Nenhum item registrado.
+                </li>
+              ) : (
+                investments.inProgress.map((item, i) => (
                 <li
                   key={i}
                   className="flex items-center justify-between gap-3 text-sm"
@@ -284,7 +380,8 @@ export default function ManagementReportView({
                     {item.value}
                   </span>
                 </li>
-              ))}
+                ))
+              )}
             </ul>
           </div>
         </div>
@@ -302,14 +399,14 @@ export default function ManagementReportView({
             title="Eficiência Hídrica"
             tone="good"
             previousLabel={`${monthShort}/${year - 1}`}
-            previous={`${fmtInt(data.consumption.water.previous)} m³`}
+            previous={`${fmtInt(consumption.water.previous)} m³`}
             currentLabel={`${monthShort}/${year}`}
-            current={`${fmtInt(data.consumption.water.current)} m³`}
-            changePct={data.consumption.water.changePct}
-            note={data.consumption.water.note}
+            current={`${fmtInt(consumption.water.current)} m³`}
+            changePct={consumption.water.changePct}
+            note={consumption.water.note}
             footer={
-              data.consumption.water.savings
-                ? `Economia estimada: ${data.consumption.water.savings}`
+              consumption.water.savings
+                ? `Economia estimada: ${consumption.water.savings}`
                 : undefined
             }
           />
@@ -317,20 +414,20 @@ export default function ManagementReportView({
             title="Energia Elétrica — Atenção"
             tone="warn"
             previousLabel={`${monthShort}/${year - 1}`}
-            previous={`${fmtInt(data.consumption.energy.previous)} kWh`}
+            previous={`${fmtInt(consumption.energy.previous)} kWh`}
             currentLabel={`${monthShort}/${year}`}
-            current={`${fmtInt(data.consumption.energy.current)} kWh`}
-            changePct={data.consumption.energy.changePct}
-            note={data.consumption.energy.note}
+            current={`${fmtInt(consumption.energy.current)} kWh`}
+            changePct={consumption.energy.changePct}
+            note={consumption.energy.note}
             footer={
-              data.consumption.energy.costCurrent
-                ? `Custo: ${data.consumption.energy.costPrevious} → ${data.consumption.energy.costCurrent}`
+              consumption.energy.costCurrent
+                ? `Custo: ${consumption.energy.costPrevious} → ${consumption.energy.costCurrent}`
                 : undefined
             }
           />
         </div>
         <p className="text-[11px] text-gray-400 mt-3">
-          Fonte: {data.consumption.source}
+          Fonte: {consumption.source}
         </p>
       </section>
 
@@ -347,12 +444,16 @@ export default function ManagementReportView({
               Serviços Executados
             </p>
             <ul className="space-y-2 text-sm text-gray-800">
-              {data.maintenance.executed.map((item, i) => (
+              {maintenance.executed.length === 0 ? (
+                <li className="text-gray-400">Nenhum serviço registrado.</li>
+              ) : (
+                maintenance.executed.map((item, i) => (
                 <li key={i} className="flex gap-2">
                   <span className="text-brand-500 font-bold">▸</span>
                   <span>{item}</span>
                 </li>
-              ))}
+                ))
+              )}
             </ul>
           </div>
 
@@ -361,7 +462,12 @@ export default function ManagementReportView({
               Programação {year}
             </p>
             <ul className="space-y-2 text-sm">
-              {data.maintenance.scheduled2026.map((item, i) => (
+              {maintenance.scheduled2026.length === 0 ? (
+                <li className="text-gray-400">
+                  Nenhuma programação registrada.
+                </li>
+              ) : (
+                maintenance.scheduled2026.map((item, i) => (
                 <li
                   key={i}
                   className="flex items-start gap-3 py-1 border-b border-gray-100 last:border-b-0"
@@ -371,7 +477,8 @@ export default function ManagementReportView({
                   </span>
                   <span className="text-gray-800">{item.task}</span>
                 </li>
-              ))}
+                ))
+              )}
             </ul>
           </div>
         </div>
@@ -385,7 +492,12 @@ export default function ManagementReportView({
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {data.recommendations.map((r, i) => (
+          {recommendations.length === 0 ? (
+            <p className="text-sm text-gray-400">
+              Nenhuma recomendação registrada.
+            </p>
+          ) : (
+            recommendations.map((r, i) => (
             <div
               key={i}
               className={`border-l-4 rounded-r-xl p-4 ${recoColor[r.priority]}`}
@@ -417,7 +529,8 @@ export default function ManagementReportView({
                 </div>
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
