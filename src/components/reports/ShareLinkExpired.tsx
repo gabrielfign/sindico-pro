@@ -27,7 +27,7 @@ export default function ShareLinkExpired({
         <div className="mb-8"><BrandMark size="lg" /></div>
 
         <p className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">
-          Sindico Pro
+          Parecer
         </p>
         <h1 className="mt-2 text-2xl font-bold text-navy tracking-tight sm:text-3xl">
           {title}
@@ -36,7 +36,7 @@ export default function ShareLinkExpired({
 
         <div className="mt-8 rounded-2xl border border-brand-200/60 bg-white/80 px-5 py-4 shadow-card backdrop-blur-sm">
           <p className="text-sm text-graphite">
-            Enquanto isso, conheça o Sindico Pro — gestão inteligente do empreendimento.
+            Enquanto isso, conheça o Parecer — gestão para síndicos profissionais.
           </p>
         </div>
 

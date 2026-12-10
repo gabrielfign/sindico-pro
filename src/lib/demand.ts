@@ -27,31 +27,31 @@ export const STATUS_CONFIG: Record<
 > = {
   DONE: {
     label: "Concluída",
-    color: "#14b8a6",
-    bgClass: "bg-teal-50",
-    textClass: "text-teal-700",
-    ringClass: "ring-teal-500/20",
+    color: "#7D9B76",
+    bgClass: "bg-sage-soft",
+    textClass: "text-moss",
+    ringClass: "ring-sage/20",
   },
   OVERDUE: {
     label: "Atrasada",
-    color: "#ef4444",
-    bgClass: "bg-red-50",
-    textClass: "text-red-700",
-    ringClass: "ring-red-500/20",
+    color: "#C07F57",
+    bgClass: "bg-clay-soft",
+    textClass: "text-clay",
+    ringClass: "ring-clay/20",
   },
   DUE_SOON: {
     label: "Vencendo",
-    color: "#f59e0b",
-    bgClass: "bg-amber-50",
-    textClass: "text-amber-700",
-    ringClass: "ring-amber-500/20",
+    color: "#C9A45C",
+    bgClass: "bg-gold-soft",
+    textClass: "text-[#8A6B2F]",
+    ringClass: "ring-gold/20",
   },
   ON_TRACK: {
     label: "Em prazo",
-    color: "#3b82f6",
-    bgClass: "bg-blue-50",
-    textClass: "text-blue-700",
-    ringClass: "ring-blue-500/20",
+    color: "#47603F",
+    bgClass: "bg-moss-soft",
+    textClass: "text-moss",
+    ringClass: "ring-moss/20",
   },
   NO_DEADLINE: {
     label: "Sem prazo",
@@ -142,7 +142,7 @@ export const BOARD_COLUMNS: {
 }[] = [
   {
     id: "todo",
-    label: "Vencidos",
+    label: "Pedindo atenção",
     hint: "Prazo vencido",
     color: STATUS_CONFIG.OVERDUE.color,
   },
@@ -154,7 +154,7 @@ export const BOARD_COLUMNS: {
   },
   {
     id: "done",
-    label: "Concluídos",
+    label: "Resolvida",
     hint: "Últimos 30 dias",
     color: STATUS_CONFIG.DONE.color,
   },
@@ -163,9 +163,9 @@ export const BOARD_COLUMNS: {
 /**
  * Sugere um prazo (YYYY-MM-DD) coerente com a coluna-alvo do board.
  * Alinhado a `getDemandStatus` / colunas do DemandBoard:
- * - `todo` (Vencidos) → ontem → OVERDUE
+ * - `todo` (Pedindo atenção) → ontem → OVERDUE
  * - `doing` (Em andamento) → hoje + 14 dias → ON_TRACK (além de DUE_SOON_DAYS)
- * - `done` (Concluídos) → null — usa conclusão (`completedAt`), não prazo
+ * - `done` (Resolvida) → null — usa conclusão (`completedAt`), não prazo
  */
 export function suggestDeadlineForColumn(
   columnId: BoardColumnId,
@@ -187,12 +187,12 @@ export function suggestDeadlineForColumn(
 /** Texto de apoio ao ajustar prazo após arrastar para outra coluna. */
 export function boardMoveDeadlineHint(columnId: BoardColumnId): string {
   if (columnId === "todo") {
-    return "Para ficar em Vencidos, o prazo precisa ser uma data já passada. Ajuste se quiser.";
+    return "Para ficar em Pedindo atenção, o prazo precisa ser uma data já passada. Ajuste se quiser.";
   }
   if (columnId === "doing") {
     return "Para ficar Em andamento, use uma data futura (no prazo ou vencendo em até 7 dias).";
   }
-  return "Para Concluídos, confirme a conclusão desta demanda — a coluna segue a data de conclusão, não o prazo.";
+  return "Para Resolvida, confirme a conclusão desta demanda — a coluna segue a data de conclusão, não o prazo.";
 }
 
 /** Coluna do board em que o item aparece hoje (ou null se fora do board). */

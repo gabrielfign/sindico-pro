@@ -51,10 +51,10 @@ const BUCKET_STYLE: Record<
 > = {
   emPrazo: {
     label: "Em prazo",
-    headerClass: "text-emerald-700",
+    headerClass: "text-moss",
     pillClass:
-      "bg-emerald-50 text-emerald-700 border-emerald-200 print:bg-emerald-50",
-    iconClass: "text-emerald-700",
+      "bg-sage-soft text-moss border-sage/30 print:bg-sage-soft",
+    iconClass: "text-moss",
   },
   foraPrazo: {
     label: "Fora do prazo",
@@ -173,7 +173,7 @@ function DemandPill({
       ) : (
         <span
           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-            bucket === "emPrazo" ? "bg-emerald-500" : "bg-red-500"
+            bucket === "emPrazo" ? "bg-sage-soft0" : "bg-red-500"
           }`}
           aria-hidden
         />

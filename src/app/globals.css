@@ -17,7 +17,14 @@
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito), "Nunito Sans", system-ui, sans-serif;
+}
+
+/* Tipografia Parecer: títulos em Newsreader Semibold (serifa editorial);
+   itálico reservado a uma frase por tela (ex.: a saudação da tela Hoje). */
+h1,
+h2 {
+  font-family: var(--font-newsreader), Georgia, serif;
 }
 
 @layer utilities {

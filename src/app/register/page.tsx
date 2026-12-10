@@ -43,12 +43,15 @@ export default function RegisterPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-500 flex items-center justify-center shadow-brand">
-            <span className="text-white font-bold text-2xl">SP</span>
+            <span className="text-white font-bold text-2xl">P</span>
           </div>
-          <h1 className="text-3xl font-bold text-navy tracking-tight">
-            Sindico <span className="text-brand-500">Pro</span>
+          <h1 className="text-3xl font-semibold text-navy tracking-tight">
+            Parecer
           </h1>
           <p className="text-text-soft mt-2">Crie sua conta e experimente grátis por 7 dias</p>
+          <p className="font-display italic text-text-soft mt-1">
+            com mais calma — e a mesma força.
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-card border border-bg-soft p-8">

@@ -1,13 +1,13 @@
 /**
  * Nomenclatura padrão de exportação PDF (item 16 dos refinamentos).
  *
- * Padrão: `Sindico Pro - [Ativo] - [Tipo] - [AAAA-MM-DD].pdf`
+ * Padrão: `Parecer - [Ativo] - [Tipo] - [AAAA-MM-DD].pdf`
  *
  * Use sempre estes helpers em Imprimir/Salvar PDF e em qualquer
  * `download=` / Content-Disposition futuro — não inventar nomes ad hoc.
  */
 
-export const BRAND_EXPORT_PREFIX = "Sindico Pro";
+export const BRAND_EXPORT_PREFIX = "Parecer";
 
 /** Tipos de relatório já usados no portal (extensível). */
 export const BRAND_REPORT_TYPES = {

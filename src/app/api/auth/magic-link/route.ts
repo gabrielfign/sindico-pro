@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     await sendMagicLinkEmail(user.email, user.name, magicLink);
   } catch {
     return NextResponse.json(
-      { error: "Erro ao enviar e-mail. Tente novamente." },
+      { error: "Algo não saiu como esperado. Nada foi perdido — tente novamente em um instante." },
       { status: 500 }
     );
   }

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { uploadFile, generateFilePath } from "@/lib/supabase";
 
 /**
- * POST /api/upload — único caminho de upload do Sindico Pro (D3).
+ * POST /api/upload — único caminho de upload do Parecer (D3).
  *
  * Destino: Supabase Storage, bucket `uploads`, path
  * `${organizationId}/${propertyId}/<timestamp>-<nome-seguro>`. A Vercel não

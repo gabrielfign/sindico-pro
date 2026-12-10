@@ -90,7 +90,7 @@ export default function PropertyForm({
       router.push(`/empreendimentos/${property.id}`);
       router.refresh();
     } catch {
-      setError("Erro de conexão. Tente novamente.");
+      setError("Algo não saiu como esperado. Nada foi perdido — tente novamente em um instante.");
     } finally {
       setSaving(false);
     }

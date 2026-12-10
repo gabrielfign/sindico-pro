@@ -23,18 +23,18 @@ export const DOC_VALIDITY_CONFIG: Record<
   },
   VALID: {
     label: "Vigente",
-    bgClass: "bg-teal-50",
-    textClass: "text-teal-700",
+    bgClass: "bg-sage-soft",
+    textClass: "text-moss",
   },
   DUE_SOON: {
     label: "A vencer",
-    bgClass: "bg-amber-50",
-    textClass: "text-amber-700",
+    bgClass: "bg-gold-soft",
+    textClass: "text-[#8A6B2F]",
   },
   EXPIRED: {
     label: "Vencido",
-    bgClass: "bg-red-50",
-    textClass: "text-red-700",
+    bgClass: "bg-clay-soft",
+    textClass: "text-clay",
   },
 };
 

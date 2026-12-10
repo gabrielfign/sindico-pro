@@ -66,7 +66,7 @@ function payloadKey(userId: string, draftId: string): string {
 function readUserId(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    // Sessão Sindico Pro: localStorage "sp_user" (ver src/lib/authClient.ts).
+    // Sessão Parecer: localStorage "sp_user" (ver src/lib/authClient.ts).
     const raw = localStorage.getItem("sp_user");
     if (!raw) return null;
     const u = JSON.parse(raw) as { id?: string };

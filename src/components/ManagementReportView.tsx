@@ -39,8 +39,8 @@ const recoIcon: Record<Recommendation["icon"], string> = {
 };
 
 const recoColor: Record<Recommendation["priority"], string> = {
-  alta: "border-l-red-500 bg-red-50/40",
-  media: "border-l-amber-500 bg-amber-50/40",
+  alta: "border-l-clay bg-clay-soft/40",
+  media: "border-l-gold bg-gold-soft/40",
   baixa: "border-l-brand-500 bg-brand-50/40",
 };
 
@@ -167,11 +167,21 @@ export default function ManagementReportView({
             </p>
             <h1 className="text-2xl md:text-3xl font-bold mt-1">{propertyName}</h1>
             <p className="mt-1 text-brand-50/90 text-sm">
-              Competência: {monthLabel} • Elaborado por Sindico Pro
+              Competência: {monthLabel} • Elaborado pelo Parecer
             </p>
           </div>
         </div>
       </section>
+
+      {/* Frase-resumo executiva — abre o relatório antes da tabela. */}
+      <p className="font-display text-base md:text-lg text-ink leading-relaxed px-1">
+        Em {monthLabel}, {propertyName} manteve{" "}
+        {kpis.occupancyRate.toFixed(1).replace(".", ",")}% de ocupação, com{" "}
+        {fmtInt(kpis.activeCompanies)} empresas ativas
+        {hasKpis
+          ? " — os indicadores do mês estão consolidados abaixo."
+          : " — os indicadores do mês ainda não foram preenchidos."}
+      </p>
 
       {/* KPIs Dashboard */}
       <section className={`${sectionCard}`}>
@@ -185,7 +195,7 @@ export default function ManagementReportView({
         </div>
 
         {!hasKpis && (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+          <p className="text-xs text-[#8A6B2F] bg-gold-soft border border-gold/30 rounded-lg px-3 py-2 mb-4">
             Indicadores do mês ainda não preenchidos — os valores abaixo
             estão zerados.
           </p>
@@ -270,7 +280,7 @@ export default function ManagementReportView({
               tone="good"
             />
           </div>
-          <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-[12px] text-amber-900">
+          <div className="mt-4 p-3 rounded-lg bg-gold-soft border border-gold/30 text-[12px] text-[#6B5220]">
             <p className="font-semibold mb-1">Inadimplência</p>
             <p>{financial.defaultsNote}</p>
           </div>
@@ -329,8 +339,8 @@ export default function ManagementReportView({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-            <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide mb-3">
+          <div className="rounded-xl border border-sage/30 bg-sage-soft/40 p-4">
+            <p className="text-xs font-semibold text-moss uppercase tracking-wide mb-3">
               Concluídos em {year}
             </p>
             <ul className="space-y-2">
@@ -345,7 +355,7 @@ export default function ManagementReportView({
                   className="flex items-center justify-between gap-3 text-sm"
                 >
                   <span className="flex items-center gap-2 text-gray-800">
-                    <span className="text-emerald-600 font-bold">✓</span>
+                    <span className="text-sage font-bold">✓</span>
                     {item.name}
                   </span>
                   <span className="font-semibold text-gray-900">
@@ -357,8 +367,8 @@ export default function ManagementReportView({
             </ul>
           </div>
 
-          <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4">
-            <p className="text-xs font-semibold text-sky-700 uppercase tracking-wide mb-3">
+          <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4">
+            <p className="text-xs font-semibold text-brand-700 uppercase tracking-wide mb-3">
               Em andamento
             </p>
             <ul className="space-y-2">
@@ -373,7 +383,7 @@ export default function ManagementReportView({
                   className="flex items-center justify-between gap-3 text-sm"
                 >
                   <span className="flex items-center gap-2 text-gray-800">
-                    <span className="text-sky-600 font-bold">▸</span>
+                    <span className="text-brand-600 font-bold">▸</span>
                     {item.name}
                   </span>
                   <span className="font-semibold text-gray-900">
@@ -486,7 +496,7 @@ export default function ManagementReportView({
 
       {/* Recommendations */}
       <section className={sectionCard}>
-        <p className={sectionTitle}>Recomendações Estratégicas — Sindico Pro</p>
+        <p className={sectionTitle}>Recomendações Estratégicas — Parecer</p>
         <h2 className="text-lg font-semibold text-gray-900 mt-0.5 mb-4">
           Análise para o proprietário investidor
         </h2>
@@ -516,7 +526,7 @@ export default function ManagementReportView({
                         r.priority === "alta"
                           ? "bg-red-100 text-red-700"
                           : r.priority === "media"
-                          ? "bg-amber-100 text-amber-700"
+                          ? "bg-gold-soft text-[#8A6B2F]"
                           : "bg-brand-100 text-brand-800"
                       }`}
                     >
@@ -536,7 +546,7 @@ export default function ManagementReportView({
 
       {/*
         Rodapé/assinatura: agora renderizado pelo componente
-        ReportSignature externo (perfil do exportador + sistema Sindico Pro).
+        ReportSignature externo (perfil do exportador + sistema Parecer).
       */}
     </div>
   );
@@ -553,9 +563,9 @@ function KPI({
 }) {
   const color =
     tone === "good"
-      ? "text-emerald-600"
+      ? "text-sage"
       : tone === "warn"
-      ? "text-amber-600"
+      ? "text-gold"
       : "text-gray-900";
   return (
     <div className="relative rounded-xl border border-gray-100 bg-gradient-to-b from-white to-slate-50/40 px-4 py-3 break-inside-avoid">
@@ -587,7 +597,7 @@ function StatLine({
   value: string;
   tone?: "neutral" | "good";
 }) {
-  const color = tone === "good" ? "text-emerald-600" : "text-gray-900";
+  const color = tone === "good" ? "text-sage" : "text-gray-900";
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-gray-200 pb-2 last:border-b-0 last:pb-0">
       <span className="text-xs text-gray-500">{label}</span>
@@ -620,12 +630,12 @@ function UtilityCard({
   const positive = changePct < 0; // reduction is positive
   const toneCls =
     tone === "good"
-      ? "border-emerald-200 bg-emerald-50/30"
-      : "border-amber-200 bg-amber-50/30";
+      ? "border-sage/30 bg-sage-soft/30"
+      : "border-gold/30 bg-gold-soft/30";
   const pctCls =
     (tone === "good" && positive) || (tone !== "good" && positive)
-      ? "text-emerald-600"
-      : "text-amber-700";
+      ? "text-sage"
+      : "text-[#8A6B2F]";
 
   return (
     <div className={`rounded-xl border ${toneCls} p-4`}>

@@ -17,6 +17,8 @@ interface PropertyCardProps {
       documents?: number;
     };
   };
+  /** Demandas vencidas do imóvel (feed) — linha de status do card. */
+  overdue?: number;
   compact?: boolean;
   highlighted?: boolean;
   onToggleHighlight?: (next: boolean) => void | Promise<void>;
@@ -24,6 +26,7 @@ interface PropertyCardProps {
 
 export default function PropertyCard({
   property,
+  overdue,
   compact = false,
   highlighted = false,
   onToggleHighlight,
@@ -62,8 +65,8 @@ export default function PropertyCard({
             }
             className={`absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full flex items-center justify-center border transition-all duration-300 ease-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-60 ${
               highlighted
-                ? "bg-amber-50 border-amber-200 text-amber-500"
-                : "bg-white border-bg-soft text-text-muted hover:text-amber-500 hover:border-amber-200"
+                ? "bg-gold-soft border-gold/40 text-gold"
+                : "bg-white border-bg-soft text-text-muted hover:text-gold hover:border-gold/40"
             }`}
           >
             <svg
@@ -95,14 +98,27 @@ export default function PropertyCard({
             {property.address}
           </p>
 
+          {/* Linha de status — antes dos números (proposta): em dia ou vencidas. */}
+          {!compact && overdue !== undefined && (
+            <p
+              className={`text-xs font-semibold mt-2 ${
+                overdue > 0 ? "text-clay" : "text-moss"
+              }`}
+            >
+              {overdue > 0
+                ? `${overdue} vencida${overdue !== 1 ? "s" : ""} — pedindo atenção`
+                : "✓ em dia esta semana"}
+            </p>
+          )}
+
           {!compact && (
             <div className="flex items-center gap-2 mt-2.5 flex-wrap">
               {property.type && (
                 <span
                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                     property.type === "Residencial"
-                      ? "bg-violet-50 text-violet-700 ring-1 ring-violet-600/20"
-                      : "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20"
+                      ? "bg-moss-soft text-moss ring-1 ring-moss/20"
+                      : "bg-brand-50 text-brand-700 ring-1 ring-brand-500/20"
                   }`}
                 >
                   {property.type}

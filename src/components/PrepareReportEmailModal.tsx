@@ -404,7 +404,7 @@ export default function PrepareReportEmailModal({
       );
     } catch {
       setSendPhase("idle");
-      setError("Falha de rede ao enviar o e-mail. Tente novamente.");
+      setError("Algo não saiu como esperado. Nada foi perdido — tente novamente em um instante.");
     }
   };
 
@@ -509,7 +509,7 @@ export default function PrepareReportEmailModal({
               </div>
               <p className="text-base font-bold text-navy">E-mail enviado</p>
               <p className="text-sm text-text-soft">
-                A mensagem foi enviada pelo Sindico Pro.
+                A mensagem foi enviada pelo Parecer.
               </p>
               <button
                 type="button"

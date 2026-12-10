@@ -170,7 +170,7 @@ function MiniDonut({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#F2F4F0"
+          stroke="#E7DCC3"
           strokeWidth={stroke}
         />
         {slices.map((slice) => {

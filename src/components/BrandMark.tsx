@@ -1,5 +1,5 @@
 /**
- * Monograma da marca Sindico Pro — quadrado navy com "SP" branco.
+ * Monograma da marca Parecer — quadrado petróleo-ardósia com "P" branco.
  * Substitui o logo da origem em todos os pontos migrados (D5).
  */
 export default function BrandMark({
@@ -20,7 +20,7 @@ export default function BrandMark({
       className={`bg-brand-500 flex items-center justify-center text-white font-bold shadow-brand shrink-0 ${dims} ${className}`}
       aria-hidden
     >
-      SP
+      P
     </div>
   );
 }

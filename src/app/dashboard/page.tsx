@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Container from "@/components/ui/Container";
-import WelcomeHero from "@/components/home/WelcomeHero";
+import WelcomeHero, { type DayProgress } from "@/components/home/WelcomeHero";
+import TodayList, { type TodayDemand } from "@/components/home/TodayList";
+import WatchPanel from "@/components/home/WatchPanel";
 import StatsGrid from "@/components/home/StatsGrid";
 import RecentActivity from "@/components/home/RecentActivity";
 import OpsBrief from "@/components/home/OpsBrief";
@@ -15,7 +17,6 @@ import DocsValidityCard, {
 } from "@/components/home/DocsValidityCard";
 import HighlightsSection, {
   type HighlightProperty,
-  type PropertyPulse,
 } from "@/components/home/HighlightsSection";
 import {
   apiFetch,
@@ -54,8 +55,10 @@ interface FeedResponse {
     dueSoon: number;
     onTrack: number;
   };
+  dayProgress?: DayProgress | null;
+  hotDemands?: TodayDemand[];
+  byProperty?: { propertyId: string; overdue: number; dueSoon: number; onTrack: number }[];
   docsValidity?: DocsValiditySnapshot | null;
-  byProperty?: PropertyPulse[];
 }
 
 export default function DashboardPage() {
@@ -154,12 +157,39 @@ export default function DashboardPage() {
     ? loadingProperties || highlightedCount > 0
     : favoriteCount > 0;
 
+  // "De olho": visita de hoje (relatórios com data de hoje) e imóveis em dia.
+  const todayKey = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+      d.getDate()
+    ).padStart(2, "0")}`;
+  })();
+  const isToday = (iso: string) => {
+    const d = new Date(iso);
+    return (
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}` === todayKey
+    );
+  };
+  const todayVisitActivity = (data?.activities ?? []).find((a) =>
+    isToday(a.date)
+  );
+  const todayVisit = todayVisitActivity
+    ? {
+        propertyName: todayVisitActivity.propertyName,
+        title: todayVisitActivity.title,
+      }
+    : null;
+  const pulseRows = feed?.byProperty ?? [];
+  const propertiesOnTrack = pulseRows.filter((r) => r.overdue === 0).length;
+
   const stats = [
     {
       label: "Empreendimentos",
       value: data?.propertyCount ?? 0,
       href: "/empreendimentos",
-      color: "#122C4B",
+      color: "#24333D",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -170,7 +200,7 @@ export default function DashboardPage() {
       label: "Relatórios",
       value: data?.reportCount ?? 0,
       href: "/empreendimentos",
-      color: "#0F1E2E",
+      color: "#141F26",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -181,7 +211,7 @@ export default function DashboardPage() {
       label: "Demandas abertas",
       value: data?.openDemands ?? 0,
       href: "/demandas",
-      color: "#eab308",
+      color: "#C07F57",
       icon: (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -192,7 +222,7 @@ export default function DashboardPage() {
       label: "Favoritos",
       value: data?.favoriteCount ?? 0,
       href: "/empreendimentos?favoritos=1",
-      color: "#16375E",
+      color: "#24333D",
       icon: (
         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
@@ -212,7 +242,7 @@ export default function DashboardPage() {
             Início
           </Link>
           <span className="text-text-muted" aria-hidden>/</span>
-          <span className="text-text-soft" aria-current="page">Dashboard</span>
+          <span className="text-text-soft" aria-current="page">Hoje</span>
         </nav>
 
         {/* Trial banner (sem link p/ cobrança — a página ainda não existe) */}
@@ -230,9 +260,10 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Row 1: Hero full width + botões à direita */}
+        {/* Row 1: Hoje — saudação, anel do dia, pedrinhas + ações */}
         <WelcomeHero
           user={user}
+          dayProgress={feed?.dayProgress ?? null}
           actions={
             <>
               <Link
@@ -253,6 +284,25 @@ export default function DashboardPage() {
             </>
           }
         />
+
+        {/* Row 2: Para hoje + De olho */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <div className="lg:col-span-7 min-h-0">
+            <TodayList
+              demands={feed?.hotDemands ?? []}
+              loading={loadingFeed}
+            />
+          </div>
+          <div className="lg:col-span-5 min-h-0">
+            <WatchPanel
+              overdue={feed?.pending.overdue ?? 0}
+              todayVisit={todayVisit}
+              propertiesOnTrack={propertiesOnTrack}
+              propertiesTotal={pulseRows.length}
+              loading={loadingFeed}
+            />
+          </div>
+        </div>
 
         {/* Stats */}
         <StatsGrid stats={stats} loading={loading} />

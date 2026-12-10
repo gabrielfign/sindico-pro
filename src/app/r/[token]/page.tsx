@@ -33,7 +33,7 @@ export async function generateMetadata({
   const row = await loadShare(params.token);
   if (!row || isShareExpired(row.expiresAt, row.revokedAt)) {
     return {
-      title: "Relatório indisponível | Sindico Pro",
+      title: "Relatório indisponível | Parecer",
       robots: { index: false, follow: false },
     };
   }
@@ -42,9 +42,9 @@ export async function generateMetadata({
     ? `${snapshot.reportTitle} — ${snapshot.property.name}`
     : "Relatório compartilhado";
   return {
-    title: `${title} | Sindico Pro`,
+    title: `${title} | Parecer`,
     description:
-      "Relatório compartilhado pelo Sindico Pro — visualização somente leitura.",
+      "Relatório compartilhado pelo Parecer — visualização somente leitura.",
     robots: { index: false, follow: false },
   };
 }

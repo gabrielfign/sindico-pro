@@ -107,13 +107,13 @@ export default function Navbar({ sticky = true }: { sticky?: boolean }) {
           <Link
             href="/dashboard"
             className="flex items-center gap-2 shrink-0"
-            aria-label="Sindico Pro — Início"
+            aria-label="Parecer — Início"
           >
             <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center text-white font-bold text-sm shadow-brand">
-              SP
+              P
             </div>
             <span className="text-lg font-bold text-navy hidden sm:block">
-              Sindico <span className="text-brand-500">Pro</span>
+              Parecer
             </span>
           </Link>
 

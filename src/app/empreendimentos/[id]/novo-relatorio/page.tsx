@@ -1275,7 +1275,7 @@ function NewReportPageContent() {
           )}
 
           {totalDeadlines > 0 && (
-            <div className="mb-6 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+            <div className="mb-6 px-4 py-3 bg-gold-soft border border-gold/30 rounded-xl text-xs text-[#6B5220] flex items-center gap-2">
               <svg
                 className="w-4 h-4 shrink-0"
                 fill="none"
@@ -1952,7 +1952,7 @@ function DeadlineToggle({
         onClick={onToggle}
         className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all ${
           hasDeadline
-            ? "bg-amber-50 border-amber-300 text-amber-700"
+            ? "bg-gold-soft border-gold/40 text-[#8A6B2F]"
             : "bg-white border-gray-200 text-gray-500 hover:border-gray-300"
         }`}
       >
@@ -1963,7 +1963,7 @@ function DeadlineToggle({
         <BrDateInput
           value={dueDate || ""}
           onChange={onChangeDate}
-          className="px-3 py-1.5 border border-amber-300 bg-amber-50/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-400/30 focus:border-amber-500 w-[9.5rem]"
+          className="px-3 py-1.5 border border-gold/40 bg-gold-soft/50 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-gold/30 focus:border-gold w-[9.5rem]"
         />
       )}
     </div>

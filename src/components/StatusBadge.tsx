@@ -6,21 +6,21 @@ interface StatusBadgeProps {
 const statusConfig: Record<string, { label: string; bg: string; text: string; ring: string }> = {
   GOOD: {
     label: "Bom",
-    bg: "bg-emerald-50",
-    text: "text-emerald-700",
-    ring: "ring-emerald-600/20",
+    bg: "bg-sage-soft",
+    text: "text-moss",
+    ring: "ring-sage/20",
   },
   ATTENTION: {
     label: "Atenção",
-    bg: "bg-amber-50",
-    text: "text-amber-700",
-    ring: "ring-amber-600/20",
+    bg: "bg-gold-soft",
+    text: "text-[#8A6B2F]",
+    ring: "ring-gold/20",
   },
   CRITICAL: {
     label: "Crítico",
-    bg: "bg-red-50",
-    text: "text-red-700",
-    ring: "ring-red-600/20",
+    bg: "bg-clay-soft",
+    text: "text-clay",
+    ring: "ring-clay/20",
   },
 };
 
@@ -40,10 +40,10 @@ export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
       <span
         className={`mr-1.5 h-1.5 w-1.5 rounded-full ${
           status === "GOOD"
-            ? "bg-emerald-500"
+            ? "bg-sage"
             : status === "CRITICAL"
-            ? "bg-red-500"
-            : "bg-amber-500"
+            ? "bg-clay"
+            : "bg-gold"
         }`}
       />
       {config.label}

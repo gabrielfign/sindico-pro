@@ -263,7 +263,7 @@ export default function PropertyDetailPage() {
       router.push("/empreendimentos");
       router.refresh();
     } catch {
-      setDeleteError("Erro de conexão. Tente novamente.");
+      setDeleteError("Algo não saiu como esperado. Nada foi perdido — tente novamente em um instante.");
     } finally {
       setDeleting(false);
     }
@@ -292,7 +292,7 @@ export default function PropertyDetailPage() {
       );
       setPendingDeleteLog(null);
     } catch {
-      setDeleteLogError("Erro de conexão. Tente novamente.");
+      setDeleteLogError("Algo não saiu como esperado. Nada foi perdido — tente novamente em um instante.");
     } finally {
       setDeletingLog(false);
     }
@@ -368,8 +368,8 @@ export default function PropertyDetailPage() {
                     <span
                       className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                         property.type === "Residencial"
-                          ? "bg-violet-50 text-violet-700 ring-1 ring-violet-600/20"
-                          : "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20"
+                          ? "bg-moss-soft text-moss ring-1 ring-moss/20"
+                          : "bg-brand-50 text-brand-700 ring-1 ring-brand-500/20"
                       }`}
                     >
                       {property.type}
@@ -657,7 +657,7 @@ export default function PropertyDetailPage() {
       <ConfirmDialog
         open={confirmDelete}
         title="Excluir empreendimento?"
-        description={`"${property.name}" e todos os seus relatórios, documentos, atas e contatos serão removidos permanentemente. Esta ação não pode ser desfeita.`}
+        description={`Confirmar exclusão? "${property.name}" e todos os seus relatórios, documentos, atas e contatos serão removidos. Essa ação não pode ser desfeita.`}
         confirmLabel="Excluir"
         danger
         busy={deleting}
@@ -728,7 +728,7 @@ function EffortPanel({
     <div className="h-full rounded-xl border border-bg-soft p-5 bg-gradient-to-br from-bg-soft/40 to-white shadow-card flex flex-col">
       <div className="mb-3">
         <h2 className="text-sm font-bold text-navy">
-          Onde está indo o esforço
+          Ritmo do imóvel
         </h2>
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <p className="text-[11px] text-text-soft min-w-0 truncate">

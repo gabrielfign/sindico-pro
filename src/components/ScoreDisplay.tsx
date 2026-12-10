@@ -4,9 +4,9 @@ interface ScoreDisplayProps {
 }
 
 function getScoreColor(score: number) {
-  if (score >= 80) return { text: "text-emerald-600", bg: "bg-emerald-500", track: "text-emerald-100" };
-  if (score >= 60) return { text: "text-amber-600", bg: "bg-amber-500", track: "text-amber-100" };
-  return { text: "text-red-600", bg: "bg-red-500", track: "text-red-100" };
+  if (score >= 80) return { text: "text-moss", bg: "bg-sage", track: "text-sage-soft" };
+  if (score >= 60) return { text: "text-[#8A6B2F]", bg: "bg-gold", track: "text-gold-soft" };
+  return { text: "text-clay", bg: "bg-clay", track: "text-clay-soft" };
 }
 
 export default function ScoreDisplay({ score, size = "md" }: ScoreDisplayProps) {

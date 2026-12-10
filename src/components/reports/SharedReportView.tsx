@@ -63,7 +63,7 @@ function PendingView({
       <header className="bg-white rounded-2xl border border-bg-soft shadow-card p-6 md:p-8 mb-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-amber-700 font-bold mb-1">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#8A6B2F] font-bold mb-1">
               Demandas em andamento
               {payload.scope === "month"
                 ? ` · ${snapshot.periodLabel}`
@@ -477,7 +477,7 @@ export default function SharedReportView({
         />
 
         <p className="mt-6 text-center text-[11px] text-text-soft">
-          Visualização somente leitura · Sindico Pro
+          Visualização somente leitura · Parecer
         </p>
       </main>
     </div>

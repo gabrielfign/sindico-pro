@@ -49,7 +49,7 @@ const BUCKETS: {
   label: string;
   status: DemandStatus;
 }[] = [
-  { id: "overdue", label: "Vencidos", status: "OVERDUE" },
+  { id: "overdue", label: "Pedindo atenção", status: "OVERDUE" },
   { id: "dueSoon", label: "Vencendo", status: "DUE_SOON" },
   { id: "onTrack", label: "Em prazo", status: "ON_TRACK" },
 ];
@@ -208,7 +208,7 @@ function DemandasPageInner() {
         ) : !data || data.demands.length === 0 ? (
           <div className="bg-white border border-bg-soft rounded-2xl shadow-card p-8 text-center">
             <p className="text-sm text-text-soft">
-              Nenhuma demanda aberta neste filtro.
+              Tudo sob controle — nenhuma demanda neste filtro hoje.
             </p>
             <Link
               href="/dashboard"

@@ -71,10 +71,10 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
-              <span className="text-white font-bold text-sm">SP</span>
+              <span className="text-white font-bold text-sm">P</span>
             </div>
             <span className="font-bold text-navy text-lg tracking-tight">
-              Sindico <span className="text-brand-500">Pro</span>
+              Parecer
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -106,6 +106,9 @@ export default function LandingPage() {
         <p className="mt-6 text-lg text-text-soft max-w-2xl mx-auto leading-relaxed">
           Relatórios de vistoria, demandas com prazo, supervisão diária e IA por voz.
           Tudo o que sua equipe precisa para gestão predial profissional — em uma plataforma.
+        </p>
+        <p className="font-display italic text-lg text-text-soft mt-4">
+          com mais calma — e a mesma força.
         </p>
         <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
           <Link
@@ -238,12 +241,12 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-md bg-brand-500 flex items-center justify-center">
-              <span className="text-white font-bold text-[10px]">SP</span>
+              <span className="text-white font-bold text-[10px]">P</span>
             </div>
-            <span className="text-sm font-semibold text-navy">Sindico Pro</span>
+            <span className="text-sm font-semibold text-navy">Parecer</span>
           </div>
           <p className="text-xs text-text-soft">
-            &copy; {new Date().getFullYear()} Sindico Pro. Todos os direitos reservados.
+            &copy; {new Date().getFullYear()} Parecer. Todos os direitos reservados.
           </p>
         </div>
       </footer>

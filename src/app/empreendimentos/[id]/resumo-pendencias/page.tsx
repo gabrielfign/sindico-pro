@@ -389,7 +389,7 @@ function PendingSummaryPageInner() {
         <header className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 mb-6 break-inside-avoid">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-amber-700 font-bold mb-1">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#8A6B2F] font-bold mb-1">
                 Demandas em andamento
                 {scope === "month" ? ` · ${monthLabelText}` : " · Geral"}
               </p>

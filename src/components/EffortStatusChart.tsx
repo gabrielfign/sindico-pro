@@ -35,9 +35,9 @@ export default function EffortStatusChart({ breakdown }: Props) {
         <MiniStat
           label="Relatórios"
           value={breakdown.reportCount}
-          accent="#0F1E2E"
+          accent="#141F26"
         />
-        <MiniStat label="Itens" value={breakdown.totalItems} accent="#2A3340" />
+        <MiniStat label="Itens" value={breakdown.totalItems} accent="#141F26" />
         <MiniStat
           label="Foco"
           value={
@@ -163,7 +163,7 @@ function DonutChart({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke="#F2F4F0"
+            stroke="#E7DCC3"
             strokeWidth={stroke}
           />
           {slices.map((slice) => {

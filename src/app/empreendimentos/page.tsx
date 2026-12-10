@@ -38,6 +38,8 @@ export default function EmpreendimentosPage() {
   const router = useRouter();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  /** Pulso por imóvel (feed): vencidas por propertyId — linha de status do card. */
+  const [pulse, setPulse] = useState<Record<string, number>>({});
   const [stateFilter, setStateFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [nameQuery, setNameQuery] = useState("");
@@ -68,6 +70,18 @@ export default function EmpreendimentosPage() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
+
+    // Pulso de demandas por imóvel (para a linha "em dia esta semana" do card).
+    apiFetch("/api/me/feed")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.byProperty)) {
+          const map: Record<string, number> = {};
+          for (const row of d.byProperty) map[row.propertyId] = row.overdue ?? 0;
+          setPulse(map);
+        }
+      })
+      .catch(() => {});
   }, [router]);
 
   const handleToggleHighlight = async (propertyId: string, next: boolean) => {
@@ -176,7 +190,7 @@ export default function EmpreendimentosPage() {
                 <button
                   onClick={() => setFavoritesOnly(!favoritesOnly)}
                   aria-pressed={favoritesOnly}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-brand ${favoritesOnly ? "bg-amber-500 text-white shadow-card" : "bg-white text-text-soft border border-bg-soft hover:border-amber-300"}`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-brand ${favoritesOnly ? "bg-gold text-white shadow-card" : "bg-white text-text-soft border border-bg-soft hover:border-gold/40"}`}
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill={favoritesOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
@@ -193,7 +207,7 @@ export default function EmpreendimentosPage() {
                     Todos
                   </button>
                   {types.map((type) => (
-                    <button key={type} onClick={() => setTypeFilter(type)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-brand ${typeFilter === type ? (type === "Comercial" ? "bg-sky-600 text-white" : "bg-violet-600 text-white") : "bg-white text-text-soft border border-bg-soft"}`}>
+                    <button key={type} onClick={() => setTypeFilter(type)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-brand ${typeFilter === type ? (type === "Comercial" ? "bg-brand-600 text-white" : "bg-moss text-white") : "bg-white text-text-soft border border-bg-soft"}`}>
                       {type} ({properties.filter((p) => p.type === type).length})
                     </button>
                   ))}
@@ -287,6 +301,7 @@ export default function EmpreendimentosPage() {
                     <PropertyCard
                       key={property.id}
                       property={property}
+                      overdue={pulse[property.id] ?? 0}
                       highlighted={!!property.highlighted}
                       onToggleHighlight={(next) =>
                         handleToggleHighlight(property.id, next)

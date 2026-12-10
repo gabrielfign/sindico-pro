@@ -213,10 +213,38 @@ export async function GET(request: NextRequest) {
     };
   }
 
+  // Progresso do dia (tela Hoje): demandas com prazo no escopo —
+  // concluídas nos últimos 30 dias (mesma janela do board) vs. abertas,
+  // e quantas foram concluídas hoje (pedrinhas). Tudo dado real.
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const doneWindowStart =
+    todayStart.getTime() - 30 * 24 * 60 * 60 * 1000;
+  let done30 = 0;
+  let doneToday = 0;
+  for (const it of allAgendaItems) {
+    if (!it.dueDate || !it.completedAt) continue;
+    const completed = new Date(it.completedAt).getTime();
+    if (completed >= doneWindowStart) done30++;
+    if (completed >= todayStart.getTime()) doneToday++;
+  }
+  const pendingTotal = summary.total;
+  const dayProgress = {
+    done: done30,
+    pending: pendingTotal,
+    percent:
+      done30 + pendingTotal > 0
+        ? Math.round((done30 / (done30 + pendingTotal)) * 100)
+        : 0,
+    doneToday,
+  };
+
   return NextResponse.json({
     usingFallback,
     favoriteCount: favoriteIds.length,
     pending: summary,
+    dayProgress,
     docsValidity,
     byProperty: Array.from(byPropertyMap.values()),
     hotDemands,

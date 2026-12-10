@@ -24,12 +24,12 @@ function initials(name?: string | null): string {
 function hashColor(name?: string | null): string {
   const colors = [
     "bg-brand-400",
-    "bg-sky-500",
-    "bg-violet-500",
-    "bg-amber-500",
-    "bg-rose-500",
-    "bg-teal-500",
-    "bg-indigo-500",
+    "bg-moss",
+    "bg-gold",
+    "bg-clay",
+    "bg-sage",
+    "bg-brand-500",
+    "bg-brand-600",
   ];
   let hash = 0;
   const str = name || "?";

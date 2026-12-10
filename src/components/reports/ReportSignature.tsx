@@ -34,7 +34,7 @@ function formatLongDateTime(date: Date): string {
 /**
  * Assinatura de rodapé/topo dos relatórios exportados:
  * - identifica o responsável pela exportação (nome, função, e-mail, telefone, foto)
- * - promove o sistema Sindico Pro
+ * - promove o sistema Parecer
  *
  * Use ao fim de qualquer página imprimível.
  */
@@ -49,7 +49,7 @@ export default function ReportSignature({
   const isPrint = variant === "print";
 
   const role = String(user?.currentOrgRole || "").toUpperCase();
-  const fallbackJob = role === "ADMIN" || role === "OWNER" ? "Administrador" : "Colaborador Sindico Pro";
+  const fallbackJob = role === "ADMIN" || role === "OWNER" ? "Administrador" : "Colaborador";
 
   return (
     <section
@@ -75,7 +75,7 @@ export default function ReportSignature({
               Responsável pela exportação
             </p>
             <p className="text-base font-semibold text-navy mt-1 truncate">
-              {user?.name || "Colaborador Sindico Pro"}
+              {user?.name || "Colaborador"}
             </p>
             <p className="text-[12px] text-text-soft mt-0.5 truncate">
               {user?.jobTitle || fallbackJob}
@@ -95,7 +95,7 @@ export default function ReportSignature({
         <div className="hidden md:block w-px bg-bg-soft" />
         <div className="md:hidden h-px bg-bg-soft" />
 
-        {/* Lado B — Sistema Sindico Pro */}
+        {/* Lado B — Sistema Parecer */}
         <div className="flex items-start gap-4 min-w-0">
           <BrandMark />
           <div className="min-w-0">
@@ -103,7 +103,7 @@ export default function ReportSignature({
               Gerado pelo
             </p>
             <p className="text-base font-semibold text-navy mt-1">
-              Sindico <span className="text-brand-600">Pro</span>
+              Parecer
             </p>
             <p className="text-[12px] text-text-soft mt-0.5">
               {reportTitle}
@@ -132,7 +132,7 @@ export default function ReportSignature({
       >
         <span>Documento gerado eletronicamente</span>
         <span className="text-brand-700">
-          Sindico Pro · gestão inteligente do empreendimento
+          Parecer · gestão para síndicos profissionais
         </span>
       </div>
     </section>

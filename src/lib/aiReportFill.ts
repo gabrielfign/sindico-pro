@@ -197,7 +197,7 @@ function taxonomyPromptBlock(): string {
 
 export function buildFillSystemPrompt(): string {
   const today = toISODateLocal(new Date());
-  return `Você é assistente do Sindico Pro (gestão profissional de condomínios).
+  return `Você é assistente do Parecer (gestão profissional de condomínios).
 Sua tarefa: transformar um rascunho em português (vistoria, reunião ou anotações — inclusive texto TRANSCRITO DE ÁUDIO) no JSON do formulário de relatório de atividade.
 
 Regras gerais:

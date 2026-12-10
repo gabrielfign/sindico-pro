@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     await sendInviteEmail(
       email.toLowerCase().trim(),
       auth.user!.name,
-      org?.name || "Sindico Pro",
+      org?.name || "Parecer",
       inviteLink
     );
   } catch {

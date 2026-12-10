@@ -36,7 +36,7 @@ const TILES: Array<{
   label: string;
   color: string;
 }> = [
-  { key: "expired", label: "Vencidos", color: "#ef4444" },
+  { key: "expired", label: "Vencidos", color: "#B4432F" },
   { key: "dueSoon", label: "A vencer", color: "#d97706" },
   { key: "valid", label: "Vigentes", color: "#0f766e" },
 ];

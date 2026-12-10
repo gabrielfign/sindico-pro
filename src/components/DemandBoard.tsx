@@ -133,7 +133,7 @@ export default function DemandBoard({
     return (
       <div className="bg-white border border-bg-soft rounded-2xl shadow-card p-10 text-center">
         <p className="text-sm text-text-soft">
-          Nenhuma demanda com prazo registrada ainda.
+          Tudo sob controle. Nenhuma demanda com prazo registrada ainda.
         </p>
         <p className="text-xs text-text-muted mt-1">
           As demandas criadas nos relatórios aparecem aqui automaticamente.
@@ -261,7 +261,7 @@ export default function DemandBoard({
                     : col.id === "todo"
                     ? "Nada vencido 👏"
                     : col.id === "doing"
-                    ? "Nenhuma demanda no prazo"
+                    ? "Tudo sob controle — nenhuma demanda no prazo"
                     : "Nenhuma conclusão nos últimos 30 dias"}
                 </div>
               ) : (
@@ -495,7 +495,7 @@ function BoardCard({
               </span>
             )}
             {done && item.completedAt && (
-              <span className="text-[11px] text-teal-700 font-semibold">
+              <span className="text-[11px] text-moss font-semibold">
                 ✓ {formatDateBR(item.completedAt)}
               </span>
             )}

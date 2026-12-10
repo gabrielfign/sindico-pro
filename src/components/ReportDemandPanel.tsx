@@ -336,7 +336,7 @@ function DemandCompletionCard({
           type="button"
           onClick={handleComplete}
           disabled={pending || uploading}
-          className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-300 ease-brand disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all duration-300 ease-brand disabled:opacity-50"
         >
           {pending ? "Concluindo…" : "Confirmar conclusão"}
         </button>
@@ -387,7 +387,7 @@ function DemandCompletionCard({
                 </span>
               )}
               {done && item.completedAt && (
-                <span className="text-[11px] font-semibold text-teal-700">
+                <span className="text-[11px] font-semibold text-moss">
                   Concluída {formatDateBR(item.completedAt)}
                 </span>
               )}
@@ -569,13 +569,13 @@ function DemandCompletionCard({
             </p>
           )}
           {done && item.completedAt && (
-            <div className="mt-2 text-xs text-teal-700 bg-teal-50 border border-teal-100 rounded-lg px-3 py-2">
+            <div className="mt-2 text-xs text-moss bg-sage-soft border border-sage/30 rounded-lg px-3 py-2">
               <p className="font-semibold">
                 Concluída em {formatDateBR(item.completedAt)}
                 {item.completedBy ? ` por ${item.completedBy.name}` : ""}
               </p>
               {item.completionNote && (
-                <p className="mt-1 whitespace-pre-wrap text-teal-800/90">
+                <p className="mt-1 whitespace-pre-wrap text-moss/90">
                   {item.completionNote}
                 </p>
               )}
@@ -587,7 +587,7 @@ function DemandCompletionCard({
                       href={m.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-lg overflow-hidden border border-teal-100 bg-white aspect-video"
+                      className="rounded-lg overflow-hidden border border-sage/30 bg-white aspect-video"
                     >
                       {m.type === "image" ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -747,7 +747,7 @@ function DemandCompletionCard({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-100 px-3 py-1.5 rounded-lg transition-all duration-200 ease-out"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-moss bg-sage-soft hover:bg-sage-soft border border-sage/30 px-3 py-1.5 rounded-lg transition-all duration-200 ease-out"
           >
             Concluir demanda
           </button>

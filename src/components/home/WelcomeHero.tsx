@@ -2,12 +2,24 @@
 
 import Avatar from "@/components/ui/Avatar";
 import Eyebrow from "@/components/ui/Eyebrow";
+import DayRing from "@/components/home/DayRing";
+import Pebbles from "@/components/home/Pebbles";
 import { SessionUser } from "@/lib/authClient";
+import { BRAND } from "@/lib/brand";
+
+export interface DayProgress {
+  done: number;
+  pending: number;
+  percent: number;
+  doneToday: number;
+}
 
 interface WelcomeHeroProps {
   user: SessionUser | null;
   /** Botões de ação à direita da linha de título (ex.: Novo empreendimento). */
   actions?: React.ReactNode;
+  /** Progresso do dia (anel + pedrinhas) — dados reais do feed. */
+  dayProgress?: DayProgress | null;
 }
 
 function getGreetingEyebrow(date = new Date()): string {
@@ -34,7 +46,11 @@ function formatLongDate(date = new Date()): string {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
-export default function WelcomeHero({ user, actions }: WelcomeHeroProps) {
+export default function WelcomeHero({
+  user,
+  actions,
+  dayProgress,
+}: WelcomeHeroProps) {
   const displayName = user?.name?.trim() || "Bem-vindo";
   const { given, family } = splitDisplayName(displayName);
   const greetingEyebrow = getGreetingEyebrow();
@@ -57,7 +73,7 @@ export default function WelcomeHero({ user, actions }: WelcomeHeroProps) {
       />
 
       <div className="relative pl-4 pr-3.5 py-2.5 md:pl-5 md:pr-4 md:py-3">
-        <div className="flex items-center gap-3 md:gap-4 min-w-0">
+        <div className="flex items-start gap-3 md:gap-4 min-w-0">
           <div className="shrink-0">
             <Avatar
               name={user?.name}
@@ -77,12 +93,16 @@ export default function WelcomeHero({ user, actions }: WelcomeHeroProps) {
                 </span>
               )}
             </div>
-            <h1 className="text-lg md:text-xl font-bold text-navy leading-tight tracking-tight mt-0.5 truncate">
+            <h1 className="text-lg md:text-xl font-semibold text-ink leading-tight tracking-tight mt-0.5 truncate">
               {given}
               {family ? (
                 <span className="text-brand-600"> {family}</span>
               ) : null}
             </h1>
+            {/* Frase da marca — o itálico da tela (uma frase por tela). */}
+            <p className="font-display italic text-sm text-text-soft mt-0.5">
+              {BRAND.tagline}
+            </p>
             <p className="text-[11px] text-text-soft mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span>{today}</span>
               {user?.jobTitle && (
@@ -99,6 +119,21 @@ export default function WelcomeHero({ user, actions }: WelcomeHeroProps) {
             )}
           </div>
 
+          {dayProgress && (
+            <div className="shrink-0 hidden sm:block">
+              <DayRing
+                percent={dayProgress.percent}
+                done={dayProgress.done}
+                pending={dayProgress.pending}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-end justify-between gap-3 mt-3 flex-wrap">
+          <div className="min-w-0">
+            {dayProgress && <Pebbles doneToday={dayProgress.doneToday} />}
+          </div>
           {actions && (
             <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               {actions}

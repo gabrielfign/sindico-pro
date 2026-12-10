@@ -2,7 +2,7 @@
  * Cliente mínimo OpenAI via fetch (sem SDK).
  * Texto: gpt-4.1-nano (barato). Áudio: gpt-4o-transcribe (mais fiel que mini).
  *
- * Portado do SYNDIC-APP (lib/openai.ts) com rebranding para Sindico Pro.
+ * Portado do SYNDIC-APP (lib/openai.ts) com rebranding para Parecer.
  * Sem OPENAI_API_KEY, isOpenAIConfigured() é false e as rotas /api/ai/*
  * respondem 503 com mensagem clara (degradação graciosa).
  */
@@ -22,7 +22,7 @@ export function openaiTranscribeModel(): string {
 }
 
 /** Vocabulário / contexto para viesar STT em PT-BR condominial. */
-export const TRANSCRIBE_DOMAIN_PROMPT = `Transcrição em português do Brasil de relatório de vistoria ou reunião de condomínio (Sindico Pro).
+export const TRANSCRIBE_DOMAIN_PROMPT = `Transcrição em português do Brasil de relatório de vistoria ou reunião de condomínio (Parecer).
 Use os termos corretos quando soar parecido: acompanhamento, vistoria, reunião, assembleia, conselho, limpeza, segurança, jardinagem, portaria, elétrica, hidráulica, elevadores, fachada, impermeabilização, orçamento, encaminhamento, síndico, fornecedor, prazo, áreas comuns, poda, portão, quadro elétrico.
 Não invente frases. Não resuma. Transcreva o que foi dito, com pontuação simples.`;
 

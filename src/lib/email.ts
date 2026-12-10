@@ -32,7 +32,7 @@ export interface SendEmailInput {
   text?: string;
   /**
    * Reply-To (D2): e-mail do usuário que origina o envio. O remetente
-   * (`from`) é sempre o endereço fixo do Sindico Pro.
+   * (`from`) é sempre o endereço fixo do Parecer.
    */
   replyTo?: string | string[];
   /** Anexos (limites validados pela rota chamadora — ver lib/mailLimits.ts). */
@@ -50,7 +50,7 @@ export async function sendEmail(input: SendEmailInput): Promise<boolean> {
   if (!isEnabled()) return false;
   try {
     const { error } = await resend!.emails.send({
-      from: `Sindico Pro <${fromEmail}>`,
+      from: `Parecer <${fromEmail}>`,
       to: input.to,
       ...(input.cc ? { cc: input.cc } : {}),
       subject: input.subject,
@@ -85,22 +85,22 @@ export async function sendMagicLinkEmail(
 ) {
   if (!isEnabled()) return;
   await resend!.emails.send({
-    from: `Sindico Pro <${fromEmail}>`,
+    from: `Parecer <${fromEmail}>`,
     to,
-    subject: "Seu link de acesso — Sindico Pro",
+    subject: "Seu link de acesso — Parecer",
     html: `
       <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-        <h2 style="color: #0F1E2E; margin-bottom: 8px;">Olá, ${name}!</h2>
+        <h2 style="color: #2C332A; margin-bottom: 8px;">Olá, ${name}!</h2>
         <p style="color: #4A5568; line-height: 1.6;">
-          Clique no botão abaixo para acessar o <strong>Sindico Pro</strong>.
+          Clique no botão abaixo para acessar o <strong>Parecer</strong>.
           Este link expira em 15 minutos.
         </p>
         <a href="${magicLink}"
-           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #24333D; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
-          Entrar no Sindico Pro
+          Entrar no Parecer
         </a>
-        <p style="color: #A0AEC0; font-size: 13px; margin-top: 24px;">
+        <p style="color: #969B8A; font-size: 13px; margin-top: 24px;">
           Se você não solicitou esse acesso, ignore este e-mail.
         </p>
       </div>
@@ -111,14 +111,14 @@ export async function sendMagicLinkEmail(
 export async function sendWelcomeEmail(to: string, name: string, orgName: string) {
   if (!isEnabled()) return;
   await resend!.emails.send({
-    from: `Sindico Pro <${fromEmail}>`,
+    from: `Parecer <${fromEmail}>`,
     to,
-    subject: `Bem-vindo ao Sindico Pro — ${orgName}`,
+    subject: `Bem-vindo ao Parecer — ${orgName}`,
     html: `
       <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-        <h2 style="color: #0F1E2E;">Bem-vindo, ${name}!</h2>
+        <h2 style="color: #2C332A;">Bem-vindo, ${name}!</h2>
         <p style="color: #4A5568; line-height: 1.6;">
-          Sua conta no <strong>Sindico Pro</strong> está pronta.
+          Sua conta no <strong>Parecer</strong> está pronta.
           A organização <strong>${orgName}</strong> já foi criada com um trial de 7 dias
           com acesso a todas as funcionalidades.
         </p>
@@ -126,7 +126,7 @@ export async function sendWelcomeEmail(to: string, name: string, orgName: string
           Comece cadastrando seus empreendimentos e registrando sua primeira vistoria!
         </p>
         <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard"
-           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #24333D; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
           Acessar o painel
         </a>
@@ -143,22 +143,22 @@ export async function sendInviteEmail(
 ) {
   if (!isEnabled()) return;
   await resend!.emails.send({
-    from: `Sindico Pro <${fromEmail}>`,
+    from: `Parecer <${fromEmail}>`,
     to,
-    subject: `${inviterName} te convidou para o Sindico Pro`,
+    subject: `${inviterName} te convidou para o Parecer`,
     html: `
       <div style="font-family: Inter, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px;">
-        <h2 style="color: #0F1E2E;">Você foi convidado!</h2>
+        <h2 style="color: #2C332A;">Você foi convidado!</h2>
         <p style="color: #4A5568; line-height: 1.6;">
           <strong>${inviterName}</strong> te convidou para a organização
-          <strong>${orgName}</strong> no Sindico Pro.
+          <strong>${orgName}</strong> no Parecer.
         </p>
         <a href="${inviteLink}"
-           style="display: inline-block; background: #16375E; color: white; padding: 12px 32px;
+           style="display: inline-block; background: #24333D; color: white; padding: 12px 32px;
                   border-radius: 12px; text-decoration: none; font-weight: 600; margin: 24px 0;">
           Aceitar convite
         </a>
-        <p style="color: #A0AEC0; font-size: 13px; margin-top: 24px;">
+        <p style="color: #969B8A; font-size: 13px; margin-top: 24px;">
           Este convite expira em 48 horas.
         </p>
       </div>

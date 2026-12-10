@@ -7,8 +7,8 @@ import {
   type AttentionHighlight,
 } from "@/lib/supervision";
 
-const NAVY = "#0F1E2E";
-const ACCENT = "#16375E"; // azul-marinho Sindico Pro (D5)
+const NAVY = "#141F26";
+const ACCENT = "#24333D"; // petróleo-ardósia Parecer
 const ORG = `${BRAND.name} | ${BRAND.slogan}`;
 const SITE = BRAND.siteLabel;
 const SITE_URL = BRAND.site;
@@ -31,16 +31,16 @@ function wrapHtml(inner: string, logoUrl: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sindico Pro</title>
+<title>Parecer</title>
 </head>
-<body style="margin:0;padding:0;background:#F4F4F1;font-family:Arial,Helvetica,sans-serif;color:#1A2332;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F4F1;padding:24px 12px;">
+<body style="margin:0;padding:0;background:#F6F2E9;font-family:Arial,Helvetica,sans-serif;color:#2C332A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F6F2E9;padding:24px 12px;">
     <tr>
       <td align="center">
         <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E8EBE3;">
           <tr>
             <td style="background:${NAVY};padding:20px 28px;">
-              <img src="${escapeHtml(logoUrl)}" alt="Sindico Pro" width="40" height="40" style="display:block;border:0;">
+              <img src="${escapeHtml(logoUrl)}" alt="Parecer" width="40" height="40" style="display:block;border:0;">
               <p style="margin:10px 0 0;color:#ffffff;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;">${ORG}</p>
             </td>
           </tr>
@@ -50,7 +50,7 @@ function wrapHtml(inner: string, logoUrl: string): string {
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 28px;background:#FAFAF7;border-top:1px solid #E8EBE3;font-size:13px;color:#4A5568;line-height:1.5;">
+            <td style="padding:20px 28px;background:#F6F2E9;border-top:1px solid #E8EBE3;font-size:13px;color:#5C6656;line-height:1.5;">
               Atenciosamente,<br>
               <strong style="color:${NAVY};">${ORG}</strong><br>
               <a href="${SITE_URL}" style="color:${ACCENT};">${SITE}</a>
@@ -83,7 +83,7 @@ export function buildSupervisionRequestEmail(input: {
     `
       <p style="margin:0 0 16px;font-size:16px;">${escapeHtml(hello)}</p>
       <p style="margin:0 0 16px;font-size:15px;line-height:1.55;">
-        O Sindico Pro solicita o preenchimento do relatório diário de supervisão de
+        O Parecer solicita o preenchimento do relatório diário de supervisão de
         <strong>${escapeHtml(input.propertyName)}</strong>, referente a
         <strong>${escapeHtml(dateLabel)}</strong>.
       </p>
@@ -97,7 +97,7 @@ export function buildSupervisionRequestEmail(input: {
           Preencher relatório
         </a>
       </p>
-      <p style="margin:0;font-size:12px;color:#4A5568;">
+      <p style="margin:0;font-size:12px;color:#5C6656;">
         Depois de enviar, você poderá baixar o PDF para compartilhar.
       </p>
     `,
@@ -107,7 +107,7 @@ export function buildSupervisionRequestEmail(input: {
   const text = [
     hello,
     "",
-    `O Sindico Pro solicita o preenchimento do relatório diário de supervisão de ${input.propertyName}, referente a ${dateLabel}.`,
+    `O Parecer solicita o preenchimento do relatório diário de supervisão de ${input.propertyName}, referente a ${dateLabel}.`,
     "",
     "Preencha pelo celular ou computador. O envio é único.",
     `O link expira em ${expiresLabel}.`,

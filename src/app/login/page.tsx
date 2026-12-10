@@ -106,12 +106,15 @@ function LoginInner() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-brand-500 flex items-center justify-center shadow-brand">
-            <span className="text-white font-bold text-2xl">SP</span>
+            <span className="text-white font-bold text-2xl">P</span>
           </div>
-          <h1 className="text-3xl font-bold text-navy tracking-tight">
-            Sindico <span className="text-brand-500">Pro</span>
+          <h1 className="text-3xl font-semibold text-navy tracking-tight">
+            Parecer
           </h1>
-          <p className="text-text-soft mt-2">Gestão inteligente do empreendimento</p>
+          <p className="text-text-soft mt-2">gestão para síndicos profissionais</p>
+          <p className="font-display italic text-text-soft mt-1">
+            com mais calma — e a mesma força.
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-card border border-bg-soft p-8">
@@ -193,7 +196,8 @@ function LoginInner() {
           ) : (
             <form onSubmit={handleMagicLink} className="space-y-4">
               <p className="text-sm text-text-soft mb-2">
-                Enviaremos um link de acesso para o seu e-mail. Sem senha necessária.
+                Prefere entrar sem senha? Enviamos um link de acesso para o
+                seu e-mail.
               </p>
               <div>
                 <label htmlFor="magic-email" className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-600">

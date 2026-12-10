@@ -44,7 +44,7 @@ interface Props {
 
 export default function DemandList({
   items,
-  emptyLabel = "Nenhuma demanda em andamento.",
+  emptyLabel = "Tudo sob controle — nenhuma demanda em andamento.",
   readonly = false,
   onChanged,
   groupByStatus = true,
@@ -275,7 +275,7 @@ function DemandCard({
           </div>
 
           {item.completedAt && (
-            <div className="mt-2 flex items-center gap-2 text-xs text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-lg border border-teal-100">
+            <div className="mt-2 flex items-center gap-2 text-xs text-moss bg-sage-soft px-2.5 py-1.5 rounded-lg border border-sage/30">
               <svg
                 className="w-3.5 h-3.5 shrink-0"
                 fill="none"
@@ -327,7 +327,7 @@ function DemandCard({
                       type="button"
                       onClick={handleComplete}
                       disabled={pending}
-                      className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                     >
                       <svg
                         className="w-3.5 h-3.5"
@@ -361,7 +361,7 @@ function DemandCard({
                 <button
                   type="button"
                   onClick={() => setCompleting(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-100 px-3 py-1.5 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-moss bg-sage-soft hover:bg-sage-soft border border-sage/30 px-3 py-1.5 rounded-lg transition-colors"
                 >
                   <svg
                     className="w-3.5 h-3.5"

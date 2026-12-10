@@ -412,7 +412,7 @@ export default function PropertyDocumentsPage() {
             <Eyebrow tone="brand">Pasta de arquivos</Eyebrow>
             <p className="text-sm text-text-soft mt-1">
               Todos os arquivos deste empreendimento ficam no armazenamento do
-              Sindico Pro (documentos, atas e demais uploads). O link abaixo é
+              Parecer (documentos, atas e demais uploads). O link abaixo é
               opcional, para uma pasta externa — por exemplo, uma pasta
               compartilhada do condomínio.
             </p>
