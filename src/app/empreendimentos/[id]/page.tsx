@@ -10,14 +10,17 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PropertyContactsPanel from "@/components/PropertyContactsPanel";
 import DemandBoard from "@/components/DemandBoard";
 import DemandStatusChart from "@/components/DemandStatusChart";
-import EffortChart from "@/components/EffortChart";
-import ScoreDisplay from "@/components/ScoreDisplay";
-import StatusBadge from "@/components/StatusBadge";
+import EffortStatusChart from "@/components/EffortStatusChart";
+import LogCard, { DraftReportRow } from "@/components/LogCard";
 import type { DemandItem } from "@/components/DemandList";
 import { apiFetch, clearSession, getSessionUser, isUnauthorized } from "@/lib/authClient";
-import { aggregateEffort, logMonthKey } from "@/lib/effort";
+import { aggregateEffort, formatMonthLabel, logMonthKey } from "@/lib/effort";
 import { sortLogsByVisitDate } from "@/lib/activityLog";
-import { summarizeBoard, type BoardColumnId } from "@/lib/demand";
+import {
+  listDraftsForProperty,
+  type DraftIndexEntry,
+} from "@/lib/reportDraft";
+import { summarizeBoard, type BoardColumnId, type BoardSummary } from "@/lib/demand";
 
 interface AgendaItemRow {
   id: string;
@@ -41,6 +44,8 @@ interface LogRow {
   agendaType: string;
   meetingType: string;
   user: { name: string };
+  updatedAt?: string | null;
+  updatedBy?: { id: string; name: string } | null;
   agendaItems: AgendaItemRow[];
   media: { id: string; url: string; type: string; name: string }[];
 }
@@ -56,7 +61,6 @@ interface PropertyDetail {
   since: string;
   description: string;
   sharePointFolderUrl: string;
-  highlighted?: boolean;
   contacts: { id: string; name: string; email: string; role: string }[];
   logs: LogRow[];
   _count: {
@@ -83,7 +87,10 @@ export default function PropertyDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [favBusy, setFavBusy] = useState(false);
+  const [pendingDeleteLog, setPendingDeleteLog] = useState<LogRow | null>(null);
+  const [deletingLog, setDeletingLog] = useState(false);
+  const [deleteLogError, setDeleteLogError] = useState("");
+  const [propertyDrafts, setPropertyDrafts] = useState<DraftIndexEntry[]>([]);
   const [focusColumn, setFocusColumn] = useState<BoardColumnId | null>(null);
   const [focusToken, setFocusToken] = useState(0);
   const [monthFilter, setMonthFilter] = useState<string>("all");
@@ -119,10 +126,6 @@ export default function PropertyDetailPage() {
   const boardSummary = useMemo(
     () => summarizeBoard(allDemands),
     [allDemands]
-  );
-  const effort = useMemo(
-    () => aggregateEffort(property?.logs ?? []),
-    [property]
   );
   const currentMonth = useMemo(() => {
     const d = new Date();
@@ -171,7 +174,28 @@ export default function PropertyDetailPage() {
     );
   }, [property, monthFilter, searchQuery]);
 
+  // Rascunhos no topo da listagem (busca por título; filtro de mês não os oculta).
+  const filteredDrafts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return propertyDrafts;
+    return propertyDrafts.filter((d) => {
+      const hay = `${d.title || ""} ${d.agendaHint || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [propertyDrafts, searchQuery]);
+
   const isFiltering = monthFilter !== "all" || searchQuery.trim().length > 0;
+  const hasAnyReports =
+    (property?.logs.length ?? 0) > 0 || propertyDrafts.length > 0;
+
+  // Último relatório (para a linha "Última visita" do cabeçalho).
+  const latestLog = useMemo(
+    () =>
+      property && property.logs.length > 0
+        ? sortLogsByVisitDate(property.logs)[0]
+        : null,
+    [property]
+  );
 
   const clearFilters = () => {
     setMonthFilter("all");
@@ -186,11 +210,16 @@ export default function PropertyDetailPage() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  /** Abre o relatório (só leitura, demanda em foco). */
+  const openReport = (activityId: string, demandId?: string) => {
+    const q = new URLSearchParams({ activityId, view: "1" });
+    if (demandId) q.set("demand", demandId);
+    router.push(`/empreendimentos/${id}/novo-relatorio?${q.toString()}`);
+  };
+
   /** Abre o relatório de origem da demanda (só leitura, demanda em foco). */
   const handleOpenSource = (activityId: string, demandId: string) => {
-    router.push(
-      `/empreendimentos/${id}/novo-relatorio?activityId=${activityId}&view=1&demand=${demandId}`
-    );
+    openReport(activityId, demandId);
   };
 
   const handleDemandChanged = (updated: DemandItem) => {
@@ -218,23 +247,6 @@ export default function PropertyDetailPage() {
     });
   };
 
-  const toggleFavorite = async () => {
-    if (!property || favBusy) return;
-    const next = !property.highlighted;
-    setFavBusy(true);
-    setProperty({ ...property, highlighted: next });
-    try {
-      const res = await apiFetch(`/api/me/favorites/${property.id}`, {
-        method: next ? "PUT" : "DELETE",
-      });
-      if (!res.ok) throw new Error("toggle failed");
-    } catch {
-      setProperty({ ...property, highlighted: !next });
-    } finally {
-      setFavBusy(false);
-    }
-  };
-
   const handleDelete = async () => {
     if (!property) return;
     setDeleting(true);
@@ -257,6 +269,35 @@ export default function PropertyDetailPage() {
     }
   };
 
+  const handleDeleteLog = async () => {
+    if (!pendingDeleteLog) return;
+    setDeletingLog(true);
+    setDeleteLogError("");
+    try {
+      const res = await apiFetch(`/api/activities/${pendingDeleteLog.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setDeleteLogError(data.error || "Erro ao excluir o relatório.");
+        return;
+      }
+      setProperty((prev) =>
+        prev
+          ? {
+              ...prev,
+              logs: prev.logs.filter((l) => l.id !== pendingDeleteLog.id),
+            }
+          : prev
+      );
+      setPendingDeleteLog(null);
+    } catch {
+      setDeleteLogError("Erro de conexão. Tente novamente.");
+    } finally {
+      setDeletingLog(false);
+    }
+  };
+
   useEffect(() => {
     if (!getSessionUser()) { router.push("/login"); return; }
 
@@ -268,6 +309,10 @@ export default function PropertyDetailPage() {
       .then((data) => { if (data) setProperty(data); setLoading(false); })
       .catch(() => setLoading(false));
   }, [id, router]);
+
+  useEffect(() => {
+    setPropertyDrafts(listDraftsForProperty(id));
+  }, [id]);
 
   if (loading) {
     return (
@@ -295,216 +340,141 @@ export default function PropertyDetailPage() {
     );
   }
 
-  const c = property._count;
-
   return (
     <div className="min-h-screen bg-bg">
       <Navbar />
 
       <Container as="main" className="py-6 md:py-8">
         {/* Breadcrumb */}
-        <nav className="mb-4 text-sm text-text-soft">
-          <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
-            Início
-          </Link>
-          <span className="mx-2">›</span>
+        <nav className="flex items-center gap-2 text-sm text-text-soft mb-6">
           <Link href="/dashboard" className="hover:text-brand-700 transition-colors">
             Dashboard
           </Link>
-          <span className="mx-2">›</span>
+          <span>/</span>
           <span className="text-navy font-medium">{property.name}</span>
         </nav>
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${property.type === "Residencial" ? "bg-violet-50 text-violet-700 ring-1 ring-violet-600/20" : "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20"}`}>
-                {property.type}
-              </span>
-              <span className="text-[10px] font-semibold text-text-muted bg-bg-soft px-2 py-0.5 rounded-full">
-                {property.state}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-navy mt-2 tracking-tight">
-              {property.name}
-            </h1>
-            <p className="text-text-soft mt-1">{property.address}</p>
-          </div>
+        {/* Cartão principal: cabeçalho + esforço + visão das demandas */}
+        <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-5 md:p-6 mb-6">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-2xl font-bold text-navy tracking-tight">
+                  {property.name}
+                </h1>
+                <p className="text-text-soft mt-1 text-sm">{property.address}</p>
+                <div className="flex items-center gap-2 mt-2 flex-wrap">
+                  {property.type && (
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                        property.type === "Residencial"
+                          ? "bg-violet-50 text-violet-700 ring-1 ring-violet-600/20"
+                          : "bg-sky-50 text-sky-700 ring-1 ring-sky-600/20"
+                      }`}
+                    >
+                      {property.type}
+                    </span>
+                  )}
+                  {property.state && (
+                    <span className="text-xs font-bold text-white bg-brand-500 px-2 py-0.5 rounded-md">
+                      {property.state}
+                    </span>
+                  )}
+                </div>
+                {latestLog && (
+                  <p className="text-xs text-text-soft mt-2">
+                    <span className="text-text-muted">Última visita</span>{" "}
+                    <span className="font-semibold text-navy tabular-nums">
+                      {formatDateBR(latestLog.date)}
+                    </span>
+                    <span className="text-text-muted">
+                      {" "}
+                      · {latestLog.user.name.split(" ")[0]}
+                    </span>
+                  </p>
+                )}
+              </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={toggleFavorite}
-              disabled={favBusy}
-              aria-pressed={!!property.highlighted}
-              className={`inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-xl border transition-all duration-300 ease-brand disabled:opacity-60 ${
-                property.highlighted
-                  ? "bg-amber-50 border-amber-200 text-amber-600"
-                  : "bg-white border-bg-soft text-text-soft hover:text-amber-600 hover:border-amber-200"
-              }`}
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill={property.highlighted ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z" />
-              </svg>
-              {property.highlighted ? "Favorito" : "Favoritar"}
-            </button>
-            {isAdmin && (
-              <>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <Link
-                  href={`/empreendimentos/${property.id}/editar`}
-                  className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
+                  href={`/empreendimentos/${property.id}/documentos`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1.5 rounded-lg transition-all duration-200 ease-brand whitespace-nowrap"
                 >
-                  Editar
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  </svg>
+                  Documentos
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 bg-white border border-red-200 text-sm font-medium text-critical px-3.5 py-2 rounded-xl hover:bg-red-50 transition-all duration-300 ease-brand"
-                >
-                  Excluir
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Stats row */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-          {[
-            { label: "Relatórios", value: c.logs, icon: "📋" },
-            { label: "Documentos", value: c.documents, icon: "📄", href: `/empreendimentos/${property.id}/documentos` },
-            { label: "Gerenciais", value: c.managementReports, icon: "📊", href: `/empreendimentos/${property.id}/gerencial` },
-            { label: "Atas", value: c.atas, icon: "📝", href: `/empreendimentos/${property.id}/atas` },
-            { label: "Supervisões", value: c.supervisionRequests, icon: "🔍", href: `/empreendimentos/${property.id}/supervisao` },
-          ].map((s) => {
-            const inner = (
-              <>
-                <p className="text-2xl font-bold tabular-nums text-navy">{s.value}</p>
-                <p className="text-[11px] text-text-soft mt-0.5">{s.label}</p>
-              </>
-            );
-            const cls = "rounded-xl border border-bg-soft bg-white shadow-card p-3 text-center";
-            return "href" in s && s.href ? (
-              <Link key={s.label} href={s.href} className={`${cls} hover:border-brand-300 transition-all duration-300 ease-brand block`}>
-                {inner}
-              </Link>
-            ) : (
-              <div key={s.label} className={cls}>
-                {inner}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Atalhos de relatórios */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          <Link
-            href={`/empreendimentos/${property.id}/resumo-mensal`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Relatório de esforço
-          </Link>
-          <Link
-            href={`/empreendimentos/${property.id}/resumo-pendencias`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Relatório de pendências
-          </Link>
-          <Link
-            href={`/empreendimentos/${property.id}/documentos`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Documentos ({c.documents})
-          </Link>
-          <Link
-            href={`/empreendimentos/${property.id}/atas`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Atas ({c.atas})
-          </Link>
-          <Link
-            href={`/empreendimentos/${property.id}/gerencial`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Gerencial ({c.managementReports})
-          </Link>
-          <Link
-            href={`/empreendimentos/${property.id}/supervisao`}
-            className="inline-flex items-center gap-1.5 bg-white border border-bg-soft text-sm font-medium text-navy px-3.5 py-2 rounded-xl hover:border-brand-300 hover:text-brand-700 transition-all duration-300 ease-brand"
-          >
-            Supervisão ({c.supervisionRequests})
-          </Link>
-        </div>
-
-        {/* Esforço + visão das demandas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch mb-10">
-          <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
-            <div className="mb-3">
-              <h2 className="text-sm font-bold text-navy">
-                Onde está indo o esforço
-              </h2>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
-                <p className="text-[11px] text-text-soft min-w-0 truncate">
-                  {property.logs.length === 0
-                    ? "nenhum relatório ainda"
-                    : `${property.logs.length} ${property.logs.length === 1 ? "relatório" : "relatórios"}`}
-                </p>
                 <Link
-                  href={`/empreendimentos/${property.id}/resumo-mensal?month=${currentMonth}`}
-                  className="inline-flex items-center text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2 py-1 rounded-lg transition-all duration-300 ease-brand whitespace-nowrap"
+                  href={`/empreendimentos/${property.id}/atas`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1.5 rounded-lg transition-all duration-200 ease-brand whitespace-nowrap"
                 >
-                  Ver relatório completo →
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  Atas
                 </Link>
+                <Link
+                  href={`/empreendimentos/${property.id}/gerencial`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1.5 rounded-lg transition-all duration-200 ease-brand whitespace-nowrap"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-6a2 2 0 012-2h2a2 2 0 012 2v6m-6 4h6a2 2 0 002-2V5a2 2 0 00-2-2h-6a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  </svg>
+                  Relatório Gerencial
+                </Link>
+                <Link
+                  href={`/empreendimentos/${property.id}/supervisao`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1.5 rounded-lg transition-all duration-200 ease-brand whitespace-nowrap"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                  </svg>
+                  Supervisão
+                </Link>
+                {isAdmin && (
+                  <>
+                    <Link
+                      href={`/empreendimentos/${property.id}/editar`}
+                      className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 px-2.5 py-1.5 rounded-lg hover:bg-brand-100 transition-all duration-200 ease-brand"
+                    >
+                      Editar
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError("");
+                        setConfirmDelete(true);
+                      }}
+                      className="text-xs font-semibold text-red-700 bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-lg hover:bg-red-100 transition-all duration-200 ease-brand"
+                    >
+                      Excluir
+                    </button>
+                  </>
+                )}
               </div>
             </div>
-            <div className="flex-1 min-h-0">
-              <EffortChart breakdown={effort} variant="compact" />
-            </div>
-          </section>
 
-          <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 flex flex-col">
-            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-navy">Visão das demandas</h2>
-                <p className="text-[11px] text-text-soft mt-0.5">
-                  Clique na coluna
-                </p>
-              </div>
-              <Link
-                href={`/empreendimentos/${property.id}/resumo-pendencias?month=${currentMonth}`}
-                className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1 rounded-lg transition-all duration-300 ease-brand"
-              >
-                Relatório de pendências
-              </Link>
-            </div>
-            <div className="flex-1 min-h-0">
-              <DemandStatusChart
+            {/* Esforço + visão das demandas */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              <EffortPanel logs={property.logs} propertyId={property.id} />
+              <PendingPanel
                 summary={boardSummary}
                 onSelectColumn={focusBoardColumn}
+                propertyId={property.id}
+                monthKey={currentMonth}
               />
             </div>
-          </section>
+          </div>
         </div>
 
-        {/* Board de tarefas */}
+        {/* Board de demandas */}
         <section id="demand-board" className="mb-10 scroll-mt-24">
           <div className="mb-4">
             <Eyebrow tone="brand">Operação</Eyebrow>
             <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
-              Board de tarefas
+              Demandas
             </h2>
-            <p className="text-xs text-text-soft mt-0.5">
-              Arraste os cartões entre as colunas para atualizar o status
-            </p>
           </div>
           <DemandBoard
             items={allDemands}
@@ -515,13 +485,13 @@ export default function PropertyDetailPage() {
           />
         </section>
 
-        {/* Relatórios da visita (histórico) */}
+        {/* Relatórios (histórico) */}
         <section id="report-history" className="mb-10 scroll-mt-24">
           <div className="flex items-end justify-between mb-4 flex-wrap gap-3">
             <div>
               <Eyebrow tone="brand">Histórico</Eyebrow>
               <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
-                Relatórios da visita
+                Relatórios
                 <span className="text-sm font-semibold text-text-muted align-middle ml-2 tabular-nums">
                   {property.logs.length}
                 </span>
@@ -535,14 +505,17 @@ export default function PropertyDetailPage() {
               href={`/empreendimentos/${property.id}/novo-relatorio`}
               className="inline-flex items-center gap-2 bg-brand-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-600 transition-all duration-300 ease-brand shadow-brand"
             >
-              + Novo Relatório
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Novo Relatório
             </Link>
           </div>
 
-          {property.logs.length === 0 ? (
+          {!hasAnyReports ? (
             <div className="bg-white rounded-2xl border border-bg-soft p-12 text-center shadow-card">
               <p className="text-text-soft text-lg">
-                Nenhum relatório registrado ainda.
+                Nenhum relatório encontrado.
               </p>
               <Link
                 href={`/empreendimentos/${property.id}/novo-relatorio`}
@@ -553,59 +526,68 @@ export default function PropertyDetailPage() {
             </div>
           ) : (
             <>
-              {/* Filtros */}
-              <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-4 mb-4">
-                <div className="flex flex-col md:flex-row md:items-center gap-3">
-                  <div className="flex-1 relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-                      </svg>
-                    </span>
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Buscar por título ou resumo..."
-                      className="w-full pl-9 pr-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand placeholder:text-text-muted"
-                    />
-                  </div>
-                  <div className="md:w-56">
-                    <select
-                      value={monthFilter}
-                      onChange={(e) => setMonthFilter(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand"
-                    >
-                      <option value="all">Todos os meses</option>
-                      {availableMonths.map((m) => (
-                        <option key={m.key} value={m.key}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
+              {/* Filtros — só quando há relatórios salvos */}
+              {property.logs.length > 0 && (
+                <div className="bg-white rounded-2xl border border-bg-soft shadow-card p-4 mb-4">
+                  <div className="flex flex-col md:flex-row md:items-center gap-3">
+                    <div className="flex-1 relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                        </svg>
+                      </span>
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Buscar por título ou resumo..."
+                        className="w-full pl-9 pr-3 py-2.5 border border-bg-soft rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand placeholder:text-text-muted"
+                      />
+                    </div>
+                    <div className="md:w-56">
+                      <select
+                        value={monthFilter}
+                        onChange={(e) => setMonthFilter(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-bg-soft rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400/20 focus:border-brand-500 transition-all duration-300 ease-brand"
+                      >
+                        <option value="all">Todos os meses</option>
+                        {availableMonths.map((m) => (
+                          <option key={m.key} value={m.key}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {isFiltering && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="text-xs font-semibold text-text-soft hover:text-text px-3 py-2 rounded-lg hover:bg-bg-soft whitespace-nowrap transition-all duration-300 ease-brand"
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
                   </div>
                   {isFiltering && (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="text-xs font-semibold text-text-soft hover:text-text px-3 py-2 rounded-lg hover:bg-bg-soft whitespace-nowrap transition-all duration-300 ease-brand"
-                    >
-                      Limpar filtros
-                    </button>
+                    <p className="mt-3 text-xs text-text-soft">
+                      Mostrando{" "}
+                      <span className="font-semibold text-text">
+                        {filteredLogs.length}
+                      </span>{" "}
+                      de {property.logs.length} relatórios
+                      {filteredDrafts.length > 0
+                        ? ` · ${filteredDrafts.length} rascunho${
+                            filteredDrafts.length === 1 ? "" : "s"
+                          }`
+                        : ""}
+                    </p>
                   )}
                 </div>
-                {isFiltering && (
-                  <p className="mt-3 text-xs text-text-soft">
-                    Mostrando{" "}
-                    <span className="font-semibold text-text">
-                      {filteredLogs.length}
-                    </span>{" "}
-                    de {property.logs.length} relatórios
-                  </p>
-                )}
-              </div>
+              )}
 
-              {filteredLogs.length === 0 && isFiltering ? (
+              {filteredLogs.length === 0 &&
+              filteredDrafts.length === 0 &&
+              isFiltering ? (
                 <div className="bg-white rounded-2xl border border-bg-soft p-12 text-center shadow-card">
                   <p className="text-text-soft text-sm">
                     Nenhum relatório corresponde aos filtros.
@@ -619,78 +601,53 @@ export default function PropertyDetailPage() {
                   </button>
                 </div>
               ) : (
-                <ul className="space-y-1.5">
-                  {filteredLogs.map((log) => (
-                    <li
-                      key={log.id}
-                      className="flex items-center gap-3 rounded-lg border border-bg-soft bg-white px-3 py-2.5"
-                    >
-                      <ScoreDisplay score={log.score} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          href={`/empreendimentos/${property.id}/novo-relatorio?activityId=${log.id}&view=1`}
-                          className="text-sm font-semibold text-navy truncate block hover:text-brand-700"
-                        >
-                          {log.title || "Relatório de vistoria"}
-                        </Link>
-                        <p className="text-[11px] text-text-soft">
-                          {log.user.name.split(" ")[0]} · {formatDateBR(log.date)}
-                        </p>
-                      </div>
-                      <StatusBadge status={log.status} size="sm" />
-                      <Link
-                        href={`/empreendimentos/${property.id}/novo-relatorio?activityId=${log.id}`}
-                        className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 shrink-0"
-                      >
-                        Editar
-                      </Link>
-                    </li>
+                <div className="max-h-[40rem] overflow-y-auto overscroll-contain space-y-4 pr-1">
+                  {filteredDrafts.map((draft) => (
+                    <DraftReportRow
+                      key={draft.draftId}
+                      draft={draft}
+                      propertyId={property.id}
+                    />
                   ))}
-                </ul>
+                  {filteredLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      id={`log-${log.id}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openReport(log.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          openReport(log.id);
+                        }
+                      }}
+                      className="cursor-pointer scroll-mt-24 text-left"
+                    >
+                      <LogCard
+                        log={log}
+                        headerActions={
+                          isAdmin ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteLogError("");
+                                setPendingDeleteLog(log);
+                              }}
+                              className="text-[10px] font-semibold text-red-700 bg-white border border-red-100 px-2 py-1 rounded-md hover:bg-red-50 whitespace-nowrap"
+                            >
+                              Excluir
+                            </button>
+                          ) : null
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
               )}
             </>
           )}
-        </section>
-
-        {/* Informações */}
-        <section className="rounded-2xl border border-bg-soft bg-white shadow-card p-4 md:p-5 mb-10">
-          <Eyebrow tone="brand">Detalhes</Eyebrow>
-          <h2 className="text-2xl font-bold text-navy tracking-tight mt-1">
-            Informações
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-            <div>
-              <h3 className="text-sm font-bold text-navy">Localização</h3>
-              <dl className="mt-2 space-y-2 text-sm">
-                {property.address && <div><dt className="text-text-muted text-xs">Endereço</dt><dd className="text-navy font-medium">{property.address}</dd></div>}
-                {property.state && <div><dt className="text-text-muted text-xs">Estado</dt><dd className="text-navy font-medium">{property.state}</dd></div>}
-              </dl>
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-navy">Operacional</h3>
-              <dl className="mt-2 space-y-2 text-sm">
-                {property.area && <div><dt className="text-text-muted text-xs">Área</dt><dd className="text-navy font-medium">{property.area}</dd></div>}
-                {property.units && <div><dt className="text-text-muted text-xs">Unidades</dt><dd className="text-navy font-medium">{property.units}</dd></div>}
-                {property.since && <div><dt className="text-text-muted text-xs">Desde</dt><dd className="text-navy font-medium">{property.since}</dd></div>}
-                {property.description && <div><dt className="text-text-muted text-xs">Descrição</dt><dd className="text-text">{property.description}</dd></div>}
-                {property.sharePointFolderUrl && (
-                  <div>
-                    <dt className="text-text-muted text-xs">Pasta de arquivos</dt>
-                    <dd>
-                      <a
-                        href={property.sharePointFolderUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-medium text-brand-700 hover:underline break-all"
-                      >
-                        Abrir pasta de arquivos ↗
-                      </a>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          </div>
         </section>
 
         {/* Contatos — por último */}
@@ -713,6 +670,136 @@ export default function PropertyDetailPage() {
           }
         }}
       />
+
+      <ConfirmDialog
+        open={pendingDeleteLog != null}
+        title="Excluir relatório?"
+        description="O registro da visita e as demandas ligadas a ele saem do histórico."
+        confirmLabel="Excluir"
+        danger
+        busy={deletingLog}
+        error={deleteLogError || undefined}
+        onConfirm={handleDeleteLog}
+        onCancel={() => {
+          if (!deletingLog) {
+            setPendingDeleteLog(null);
+            setDeleteLogError("");
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+function EffortPanel({
+  logs,
+  propertyId,
+}: {
+  logs: LogRow[];
+  propertyId: string;
+}) {
+  const [monthKey, setMonthKey] = useState("all");
+  const availableMonths = useMemo(() => {
+    const set = new Set(logs.map((log) => logMonthKey(log.date)));
+    const now = new Date();
+    set.add(
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+    );
+    return Array.from(set).sort().reverse();
+  }, [logs]);
+  const filteredLogs = useMemo(() => {
+    if (monthKey === "all") return logs;
+    return logs.filter((log) => logMonthKey(log.date) === monthKey);
+  }, [logs, monthKey]);
+  const breakdown = useMemo(
+    () => aggregateEffort(filteredLogs),
+    [filteredLogs]
+  );
+  const periodLabel =
+    monthKey === "all" ? "Todos os meses" : formatMonthLabel(monthKey);
+  const countLabel =
+    breakdown.reportCount === 0
+      ? "nenhum relatório ainda"
+      : `${breakdown.reportCount} ${
+          breakdown.reportCount === 1 ? "relatório" : "relatórios"
+        }`;
+
+  return (
+    <div className="h-full rounded-xl border border-bg-soft p-5 bg-gradient-to-br from-bg-soft/40 to-white shadow-card flex flex-col">
+      <div className="mb-3">
+        <h2 className="text-sm font-bold text-navy">
+          Onde está indo o esforço
+        </h2>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <p className="text-[11px] text-text-soft min-w-0 truncate">
+            {periodLabel} · {countLabel}
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <label className="sr-only" htmlFor="effort-month-filter">
+              Filtrar esforço por mês
+            </label>
+            <select
+              id="effort-month-filter"
+              value={monthKey}
+              onChange={(e) => setMonthKey(e.target.value)}
+              className="px-2 py-1 border border-bg-soft rounded-lg text-[11px] font-medium bg-white text-graphite focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            >
+              <option value="all">Todos os meses</option>
+              {availableMonths.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonthLabel(m)}
+                </option>
+              ))}
+            </select>
+            <Link
+              href={`/empreendimentos/${propertyId}/resumo-mensal?month=${monthKey}`}
+              className="inline-flex items-center text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2 py-1 rounded-lg transition-all duration-300 ease-brand whitespace-nowrap"
+            >
+              Relatório de esforço
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0">
+        <EffortStatusChart breakdown={breakdown} />
+      </div>
+    </div>
+  );
+}
+
+function PendingPanel({
+  summary,
+  onSelectColumn,
+  propertyId,
+  monthKey,
+}: {
+  summary: BoardSummary;
+  onSelectColumn: (column: BoardColumnId) => void;
+  propertyId: string;
+  monthKey: string;
+}) {
+  return (
+    <div className="h-full rounded-xl border border-bg-soft p-5 bg-gradient-to-br from-bg-soft/40 to-white shadow-card flex flex-col">
+      <div className="flex items-center justify-between mb-3.5 flex-wrap gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-navy">Visão das demandas</h2>
+          <p className="text-[11px] text-text-soft mt-0.5">Clique na coluna</p>
+        </div>
+        <Link
+          href={`/empreendimentos/${propertyId}/resumo-pendencias?month=${monthKey}`}
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-100 px-2.5 py-1 rounded-lg transition-all duration-300 ease-brand"
+        >
+          Relatório de pendências
+        </Link>
+      </div>
+
+      <div className="flex-1 min-h-0">
+        <DemandStatusChart
+          summary={summary}
+          onSelectColumn={onSelectColumn}
+        />
+      </div>
     </div>
   );
 }
